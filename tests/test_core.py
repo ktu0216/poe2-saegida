@@ -296,3 +296,23 @@ def test_league_follows_character_mode():
     assert league_for_mode("HC Forbidden Rites", "SSF") == "SSF Forbidden Rites"
     assert league_for_mode("Standard", "하드코어") == "Hardcore" and league_for_mode("Hardcore", "SSF") == "SSF Standard"
     assert league_for_mode("Forbidden Rites", "") == "Forbidden Rites"  # 모드를 모르면 그대로
+
+
+def test_relog_guess_keeps_hardcore_character_as_candidate():
+    # 게임 설정 리그 "Forbidden Rites" + 하드코어 캐릭터 "HC Forbidden Rites": 재접속 추정에서 빠져
+    # 같은 마을에 있던 다른(일반) 캐릭터로 추정하던 문제 (2026-10-18)
+    from poe2_overlay.tracker import base_league
+    assert base_league("HC SSF Forbidden Rites") == "Forbidden Rites" and base_league("Hardcore") == "Standard"
+    from pathlib import Path
+    from poe2_overlay.guide import Guide, parse_csv
+    from poe2_overlay.logparse import AreaEntered
+    from poe2_overlay.tracker import Character, Tracker
+    g = Guide(parse_csv((Path(__file__).parent.parent / "guides" / "default_ko.csv").read_text(encoding="utf-8")), "t")
+    hc = Character(name="hc", league="HC Forbidden Rites", mode="하드코어", zone="g2_4_1", cursor=30,
+                   last_seen="2026/10/18 22:55:00")
+    sc = Character(name="sc", league="Forbidden Rites", mode="소프트코어", zone="g2_town", cursor=23,
+                   last_seen="2026/10/18 20:59:16")
+    t = Tracker(g, {"hc": hc, "sc": sc}, current="hc")
+    t.league, t.relog, t.confirmed = "Forbidden Rites", True, False
+    t.pending = [AreaEntered("2026/10/18 22:55:51", "1", "G2_town", 32)]
+    assert t._guess().name == "hc"

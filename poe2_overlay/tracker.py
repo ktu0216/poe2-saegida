@@ -76,6 +76,16 @@ PERMANENT = {"Standard": (False, False), "Hardcore": (True, False), "SSF Standar
              "SSF Hardcore": (True, True)}
 
 
+def base_league(league: str) -> str:
+    """HC·SSF 를 뗀 기본 리그 ("HC SSF Forbidden Rites" → "Forbidden Rites", "SSF Hardcore" → "Standard")."""
+    if league in PERMANENT:
+        return "Standard"
+    for prefix in ("HC ", "SSF "):
+        if league.startswith(prefix):
+            league = league[len(prefix):]
+    return league
+
+
 def league_for_mode(league: str, mode: str) -> str:
     """캐릭터 모드(하드코어·SSF)에 맞춘 리그 이름. 게임 설정의 league_selected 는 기본 리그만 남을 때가 있어
     (하드코어 새 캐릭터인데 "Forbidden Rites", 2026-10-18) 모드로 HC·SSF 를 붙이고, 반대로 하드코어에서 죽어
@@ -608,8 +618,10 @@ class Tracker:
             nc = Character(name=NEW_CHAR, league=self.league, mode_prompt=True)
             return nc
         best, best_score = None, -1
+        # 리그는 HC·SSF 를 뗀 기본 리그로 비교: 게임 설정은 하드코어 캐릭터도 "Forbidden Rites" 로만 남을 때가 있고
+        # 캐릭터 리그는 모드로 "HC …" 가 붙는다 — 그대로 비교하면 하드코어 캐릭터가 후보에서 빠졌다 (2026-10-18)
         cands = [c for c in self.chars.values()
-                 if not (self.league and c.league and c.league != self.league)]
+                 if not (self.league and c.league and base_league(c.league) != base_league(self.league))]
         for c in sorted(cands, key=lambda c: c.last_seen, reverse=True):
             score = self._match_score(c, codes)
             if score > 0 and self.relog and c.name == self.current:
