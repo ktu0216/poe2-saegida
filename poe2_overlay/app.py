@@ -28,7 +28,7 @@ from .encounters import Encounters
 from .items import (MAIN, OFF, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import RewardTable, load_passive_sources
-from .tracker import MAX_GAP, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, parse_ts
+from .tracker import MAX_GAP, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, league_for_mode, parse_ts
 from .ui import Overlay, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
@@ -1233,6 +1233,7 @@ class Controller:
         c.mode_prompt = False
         if mode:
             c.mode = mode
+            c.league = league_for_mode(c.league, mode)  # 하드코어를 고르면 "HC 리그"로
         self.dirty = True
         self.save()
         self.refresh()

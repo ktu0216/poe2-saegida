@@ -285,3 +285,14 @@ def test_parse_english_item():
                     "+25(21-25)% to Lightning Resistance\n+29 to maximum Life\n10% increased Movement Speed\n")
     assert it.slot == "반지" and it.res == {"번개": 51} and it.life == 29 and it.move_speed == 10
     assert it.added == {"번개": (1, 28)} and it.item_level == 50
+
+
+def test_league_follows_character_mode():
+    from poe2_overlay.tracker import league_for_mode
+    # 게임 설정에 기본 리그만 남은 하드코어 새 캐릭터 (2026-10-18)
+    assert league_for_mode("Forbidden Rites", "하드코어") == "HC Forbidden Rites"
+    assert league_for_mode("HC Forbidden Rites", "소프트코어") == "Forbidden Rites"  # 하드코어에서 죽음
+    assert league_for_mode("Forbidden Rites", "HC SSF") == "HC SSF Forbidden Rites"
+    assert league_for_mode("HC Forbidden Rites", "SSF") == "SSF Forbidden Rites"
+    assert league_for_mode("Standard", "하드코어") == "Hardcore" and league_for_mode("Hardcore", "SSF") == "SSF Standard"
+    assert league_for_mode("Forbidden Rites", "") == "Forbidden Rites"  # 모드를 모르면 그대로

@@ -72,11 +72,26 @@ def fight_quiet(flags: dict, now: datetime) -> bool:
     return ts is not None and (now - ts).total_seconds() > BOSS_QUIET_SEC
 
 
+PERMANENT = {"Standard": (False, False), "Hardcore": (True, False), "SSF Standard": (False, True),
+             "SSF Hardcore": (True, True)}
+
+
 def league_for_mode(league: str, mode: str) -> str:
-    """일반 모드 캐릭터에 하드코어 리그가 찍혀 있으면 앞의 HC 를 뗀다 (예전 버전이 캐릭터 선택 화면의 리그를 잘못 옮겨 적은 값)."""
-    if mode in ("소프트코어", "SSF") and league.startswith("HC "):
-        return league[3:]
-    return league
+    """캐릭터 모드(하드코어·SSF)에 맞춘 리그 이름. 게임 설정의 league_selected 는 기본 리그만 남을 때가 있어
+    (하드코어 새 캐릭터인데 "Forbidden Rites", 2026-10-18) 모드로 HC·SSF 를 붙이고, 반대로 하드코어에서 죽어
+    일반이 된 캐릭터는 HC 를 뗀다. 모드를 모르면 그대로.
+    "Forbidden Rites" + 하드코어 → "HC Forbidden Rites", + HC SSF → "HC SSF Forbidden Rites",
+    "Standard" + 하드코어 → "Hardcore", + SSF → "SSF Standard"."""
+    if not league or mode not in ("소프트코어", "하드코어", "SSF", "HC SSF"):
+        return league
+    hc, ssf = mode in ("하드코어", "HC SSF"), mode in ("SSF", "HC SSF")
+    if league in PERMANENT:
+        return ("SSF " if ssf else "") + ("Hardcore" if hc else "Standard")
+    base = league
+    for prefix in ("HC ", "SSF "):
+        if base.startswith(prefix):
+            base = base[len(prefix):]
+    return ("HC " if hc else "") + ("SSF " if ssf else "") + base
 FIRST_ZONE = "g1_1"
 MAX_GAP = 30 * 60  # 이보다 긴 로그 공백은 플레이 시간에서 뺀다
 
@@ -462,7 +477,7 @@ class Tracker:
             if act == "엔드게임" and not c.campaign_done:
                 c.campaign_done = ts
         if self.league:
-            c.league = self.league
+            c.league = league_for_mode(self.league, c.mode)
         if code.lower().startswith("map") and self.guide.steps:
             # 엔드게임 지도에 들어갔다면 캠페인은 끝난 캐릭터
             c.cursor = len(self.guide.steps) - 1
@@ -570,7 +585,7 @@ class Tracker:
         self._pending_play = 0.0
         c.last_seen = ts
         if self.league:
-            c.league = self.league
+            c.league = league_for_mode(self.league, c.mode)
         p = self.provisional
         if p is not None and p.name in PLACEHOLDERS and p.mode and not c.mode:
             c.mode = p.mode  # 확정 전에 지정한 모드 이어받기
@@ -661,6 +676,7 @@ class Tracker:
     def set_mode(self, mode: str) -> None:
         if c := self._display():
             c.mode = mode
+            c.league = league_for_mode(c.league, mode)
 
     def select_character(self, name: Optional[str]) -> None:
         """None 이면 자동 모드로 복귀."""
