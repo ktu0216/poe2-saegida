@@ -7,7 +7,7 @@
     {"act": "액트 1", "zone": "g1_15",  "source": "Candlemass (Ogham Manor)", "options": [["+20 to maximum Life"]]},
     {"act": "액트 2", "zone": "g2_6",   "source": "Medallion (choose 1)", "short": "+1 Charm Slot (choose 1)", "options": [["30% increased Charm Charges gained", "+1 Charm Slot"], ["30% increased Charm Effect Duration", "+1 Charm Slot"]]},
     {"act": "액트 2", "zone": "g2_9_2", "source": "The Spires of Deshar", "options": [["+10% to Lightning Resistance"]]},
-    {"act": "액트 3", "zone": "g3_town","source": "Ziggurat Encampment (choose 1)", "short": "Stun / ailment threshold / mana regen (choose 1)", "tip": "Elemental Ailment Threshold (Mana Regeneration if you often run out)", "options": [["25% increased Stun Threshold"], ["30% increased Elemental Ailment Threshold"], ["25% increased Mana Regeneration Rate"]]},
+    {"act": "액트 3", "zone": "g3_town", "match": "reward", "source": "Ziggurat Encampment (choose 1)", "short": "Stun / ailment threshold / mana regen (choose 1)", "tip": "Elemental Ailment Threshold (Mana Regeneration if you often run out)", "options": [["25% increased Stun Threshold"], ["30% increased Elemental Ailment Threshold"], ["25% increased Mana Regeneration Rate"]]},
     {"act": "액트 3", "zone": "g3_6_1", "source": "Jiquani's Machinarium", "options": [["+10% to Fire Resistance"]]},
     {"act": "액트 3", "zone": "g3_7",   "source": "The Azak Bog", "options": [["+30 to Spirit"]]},
     {"act": "액트 4", "zone": "g4_5_1", "source": "Abandoned Prison (choose 1)", "short": "Flask life / mana 30% (choose 1)", "tip": "Life (Mana only for mana-reliant builds)", "options": [["30% increased Life Recovery from Flasks"], ["30% increased Mana Recovery from Flasks"]]},

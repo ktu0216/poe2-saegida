@@ -455,7 +455,7 @@ class Overlay(QWidget):
             elif state == "died":
                 parts.append(f'<span style="color:{WARN}">{t("☠ {boss}에게 사망", boss=boss)}</span>')
             gifts = [html.escape(r.slot.brief) + (f' <span style="color:{DIM}">{t("· 추천: {tip}", tip=html.escape(r.slot.tip))}</span>' if r.slot.tip else "")
-                     for r in rewards if not r.done and r.slot.zone == step.zone]
+                     for r in rewards if not r.done and r.slot.on(step.zone, step.text)]
             passive = [src for src in self.passive_sources if src.on(step.zone, step.text)]
             if passive and s.flags.get("passive"):  # 이 단계에서 이미 받음
                 parts.append(f'<span style="color:{OK}">{t("✓ 퀘스트 패시브 +2 받음")}</span>')

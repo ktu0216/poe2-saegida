@@ -15,6 +15,10 @@ class Slot:
     options: tuple[tuple[str, ...], ...]
     short: str = ""  # 패널 한 줄용 짧은 이름 (택1 보상의 긴 문구 대신)
     tip: str = ""  # 택1 추천 (빌드 무관 기본값)
+    match: str = ""  # 이 말이 들어간 단계에만 🎁 표시 (마을처럼 같은 지역 단계가 여럿일 때)
+
+    def on(self, zone: str, text: str) -> bool:
+        return zone == self.zone and (not self.match or self.match in text)
 
     @property
     def label(self) -> str:
@@ -71,7 +75,8 @@ class RewardTable:
     def _slots(path: Path) -> tuple[list[Slot], int]:
         d = json.loads(path.read_text(encoding="utf-8"))
         slots = [Slot(s["act"], s["zone"].lower(), s["source"],
-                      tuple(tuple(o) for o in s["options"]), s.get("short", ""), s.get("tip", "")) for s in d["slots"]]
+                      tuple(tuple(o) for o in s["options"]), s.get("short", ""), s.get("tip", ""), s.get("match", ""))
+                 for s in d["slots"]]
         return slots, int(d.get("quest_passive_total", 0))
 
     @classmethod

@@ -38,3 +38,17 @@ def test_passive_sources_cover_24_points_and_match_guide_steps():
         steps = Guide.load(resource_dir() / "guides" / f"default_{lang}.csv").steps
         for s in srcs:
             assert any(s.on(st.zone, st.text) for st in steps), (lang, s)
+
+
+def test_town_choice_reward_shows_on_its_own_step():
+    # 지구라트 야영지 택1 보상이 액트 3 첫 마을 단계("대화 → 밀림 유적")부터 보이던 문제 (2026-10-19)
+    from poe2_overlay.config import resource_dir
+    from poe2_overlay.guide import Guide, parse_csv
+    from poe2_overlay.rewards import RewardTable
+    for lang in ("ko", "en"):
+        table = RewardTable.load(resource_dir() / "guides" / f"rewards_{lang}.json")
+        slot = next(s for s in table.slots if s.zone == "g3_town")
+        for kind in ("default", "speedrun"):
+            g = Guide(parse_csv((resource_dir() / "guides" / f"{kind}_{lang}.csv").read_text(encoding="utf-8")), "t")
+            hits = [s.text for s in g.steps if slot.on(s.zone, s.text)]
+            assert len(hits) == 1, (lang, kind, hits)
