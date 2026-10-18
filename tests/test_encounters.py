@@ -770,3 +770,16 @@ def test_journeys_end_first_visit_goes_to_town_before_omniphobia():
     feed(t, AreaEntered("t", "1", "G4_2_2", 40), NpcLine("t", "1", "큰까마귀", "작별 선물은 마음에 드나?"),
          AreaEntered("t", "1", "G4_town", 40))
     assert t.snapshot().step.index == 3
+
+
+def test_rudja_intro_line_is_not_the_fight():
+    # 룻자 첫 대사(다가갈 때)를 듣고 바로 마을에 다녀오면 처치로 잡혀 단계가 넘어가던 문제 (2026-10-18 한국어 플레이)
+    g = Guide(parse_csv("g2_10_2,모둔 광산,룻자 → 마을\ng2_town,아르디우라 카라반,대화\n"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "1", "G2_10_2", 16), LevelUp("t", "1", "me", "레인저", 16),
+         NpcLine("t", "1", "공포의 기술자 룻자", "모래와 강철... 불과 무쇠... 육신과 뼈... 차이가 무엇이냐?"),
+         AreaEntered("t", "1", "G2_town", 16))
+    assert t.snapshot().step.index == 0
+    feed(t, AreaEntered("t", "1", "G2_10_2", 16), NpcLine("t", "1", "공포의 기술자 룻자", "폭발해라!"),
+         NpcLine("t", "1", "파리둔 탈주자 리수", "바람이 그대를 축복하길!"), AreaEntered("t", "1", "G2_town", 16))
+    assert t.snapshot().step.index == 1

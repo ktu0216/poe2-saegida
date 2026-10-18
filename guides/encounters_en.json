@@ -51,7 +51,9 @@
                 ]},
     "g2_1":    {"bosses": ["Rathbreaker"], "gate": false},
     "g2_10_2": {"bosses": ["Rudja, Dread Engineer"],
+                "_note": "The first line 'Sand and steel...' plays on approach, before the fight — boss-soon only",
                 "markers": [
+                  {"speaker": "Rudja, Dread Engineer", "text": "Sand and steel", "label": "", "soon": true},
                   {"speaker": "Risu, Faridun Defector", "text": "break the lock", "label": "", "kill": true},
                   {"speaker": "Risu, Faridun Defector", "text": "Winds praise you", "label": "Risu rescued", "kill": true}
                 ]},
