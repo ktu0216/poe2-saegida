@@ -726,6 +726,16 @@ class TradeClient:
             res.listings.sort(key=lambda l: l.ex)
 
 
+def search_url(realm: str, league: str, query: Query) -> str:
+    """지금 조건 그대로 거래소 검색 페이지 주소 (?q=). 카드에서 조건을 바꾼 뒤 다시 찾기 전에 ↗ 를 눌러도
+    바뀐 조건으로 열리게 (검색 id 주소는 마지막으로 찾은 조건이다, 2026-10-19)."""
+    lg = urllib.parse.quote(league)
+    if query.exchange:
+        return f"{REALMS[realm]}/trade2/exchange/poe2/{lg}"
+    q = json.dumps(query.body(), ensure_ascii=False, separators=(",", ":"))
+    return f"{REALMS[realm]}/trade2/search/poe2/{lg}?q={urllib.parse.quote(q)}"
+
+
 def summary(res: Result) -> tuple[Optional[Listing], Optional[Listing], list[tuple[str, float, float, int]]]:
     """(최저, 중간, 화폐별 [(화폐, 최저, 최고, 개수)]). 엑잘 환산을 알면 add_rates 가 그 순서로 줄 세워 둔다."""
     if not res.listings:

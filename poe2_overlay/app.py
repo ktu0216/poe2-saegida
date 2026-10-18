@@ -33,7 +33,7 @@ from .ui import Overlay, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
 RESTARTED = "--restarted"  # 오버레이가 스스로 다시 켠 경우 (언어 변경 등)
-from .trade import RateLimited, TradeClient, TradeData, build_query, trade_league
+from .trade import RateLimited, TradeClient, TradeData, build_query, search_url, trade_league
 from .watchdog import timed
 from .winutil import HotkeyManager, foreground_pid, game_pids, game_window_rect, set_click_through
 
@@ -838,7 +838,8 @@ class Controller:
         """시세 카드 (그리는 건 pricecard.card — 문서용 스크린샷과 같은 코드)."""
         head, body, color, tools = pricecard.card(
             self._price_query, self._price_res, self._price_data, self._price_league, self._price_ssf,
-            "ko" if self.lang == "ko" else "en", busy=self._price_busy, dirty=self._price_dirty)
+            "ko" if self.lang == "ko" else "en", busy=self._price_busy, dirty=self._price_dirty,
+            url=search_url(self.realm, self._price_league, self._price_query) if self._price_dirty else "")
         self.price_head = head
         self._show_price(body, color, tools=tools)
 

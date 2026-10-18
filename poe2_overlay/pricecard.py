@@ -18,8 +18,9 @@ MODE_COLOR = {"하드코어": "#ff6b5b", "HC SSF": "#ff6b5b", "SSF": "#7fb8ff"}
 
 
 def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: bool, lang: str,
-         busy: bool = False, dirty: bool = False):
-    """→ (머리글 html, 본문, 테두리 색, 아이콘들). 본문은 html 또는 (위 html, 조건 줄들, 아래 html)."""
+         busy: bool = False, dirty: bool = False, url: str = ""):
+    """→ (머리글 html, 본문, 테두리 색, 아이콘들). 본문은 html 또는 (위 html, 조건 줄들, 아래 html).
+    url: ↗ 로 열 주소 (조건을 바꿨으면 지금 조건의 ?q= 주소, 없으면 마지막 검색 결과 주소)."""
     esc = html.escape
     dim = lambda s: f'<span style="color:{DIM}">{s}</span>'
     p = lambda a, c: esc(price_text(a, c, data, lang))
@@ -37,7 +38,7 @@ def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: boo
     title = f"<b>{esc(q.base or q.name)}</b>" + (f" {dim(esc(q.name))}" if q.rarity == "unique" else "")
     changed = any(f.changed for f in q.filters) or q.status != "securable" or q.indexed != "1week"
     tools = ((("↺", "r:reset", t("조건 원래대로")),) if changed and not q.exchange else ()) + (
-        (("↗", res.url, t("거래소에서 열기")),) if res.url else ()) + (("✕", "x:close", t("닫기")),)
+        (("↗", url or res.url, t("거래소에서 열기")),) if (url or res.url) else ()) + (("✕", "x:close", t("닫기")),)
     if q.exchange:  # 화폐·룬 …: 교환소 1개 가격
         if res.unit_ex is None:
             body = t("교환소에 엑잘로 사는 매물이 없습니다")

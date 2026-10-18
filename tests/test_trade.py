@@ -270,3 +270,15 @@ def test_ssf_leagues_use_trade_league():
     assert trade_league("SSF Forbidden Rites") == ("Forbidden Rites", True)
     assert trade_league("HC SSF Forbidden Rites") == ("HC Forbidden Rites", True)
     assert trade_league("SSF Hardcore") == ("Hardcore", True) and trade_league("SSF Standard") == ("Standard", True)
+
+
+def test_search_url_reflects_current_filters():
+    import json as _json
+    import urllib.parse as _up
+    from poe2_overlay.trade import search_url
+    q = build_query(BOOTS_EQUIPPED_KO, DATA, char_level=28)
+    next(f for f in q.filters if f.key == "lvl").enabled = False  # 착용 레벨 끄기
+    url = search_url("kakao", "HC Forbidden Rites", q)
+    assert url.startswith("https://poe.kakaogames.com/trade2/search/poe2/HC%20Forbidden%20Rites?q=")
+    body = _json.loads(_up.unquote(url.split("?q=", 1)[1]))
+    assert "req_filters" not in body["query"]["filters"] and body["sort"] == {"price": "asc"}
