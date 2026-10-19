@@ -51,12 +51,11 @@ g2_town,The Ardura Caravan,Hooded One → Sekhema Asala → Act 3 (video 1:25:20
 g3_1,Sandswept Marsh,Skip the side content → Ziggurat Encampment
 g3_town,Ziggurat Encampment,Talk → Jungle Ruins
 g3_3,Jungle Ruins,Kill Mighty Silverfist (Book of Specialisation) → The Venom Crypts
-g3_4,The Venom Crypts,Grab the 「Venom Draught」 → Jungle Ruins
+g3_4,The Venom Crypts,Grab the 「Venom Draught」 from the corpse → town
+g3_town,Ziggurat Encampment,Pick the Venom Draught reward → Jungle Ruins
 g3_3,Jungle Ruins,Head to Infested Barrens
 g3_2_1,Infested Barrens,Straight to Chimeral Wetlands
-g3_5,Chimeral Wetlands,Reach level 31 → 「Xyclucian」 → town
-g3_town,Ziggurat Encampment,Pick a reward → Chimeral Wetlands
-g3_5,Chimeral Wetlands,Go to Jiquani's Machinarium
+g3_5,Chimeral Wetlands,Reach level 31 → 「Xyclucian」 → Jiquani's Machinarium
 g3_6_1,Jiquani's Machinarium,Follow the main path (leap over blockages) for the quest items · fire res → Jiquani's Sanctum
 g3_6_2,Jiquani's Sanctum,After the second soul core respawn at checkpoint (boss summons at once) → 「Zicoatl」 → Jungle Ruins
 g3_3,Jungle Ruins,Go to The Matlan Waterways

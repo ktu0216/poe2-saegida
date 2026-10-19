@@ -49,12 +49,11 @@ g2_town,The Ardura Caravan,Talk to the Hooded One → Sekhema Asala in the carav
 g3_1,Sandswept Marsh,Go to Ziggurat Encampment
 g3_town,Ziggurat Encampment,Talk → Jungle Ruins
 g3_3,Jungle Ruins,Kill Mighty Silverfist → find The Venom Crypts
-g3_4,The Venom Crypts,Get the 「Venom Draught」 → Jungle Ruins
+g3_4,The Venom Crypts,Get the 「Venom Draught」 from the corpse → town
+g3_town,Ziggurat Encampment,Collect the Venom Draught reward (choose 1) → Jungle Ruins
 g3_3,Jungle Ruins,Head to Infested Barrens
 g3_2_1,Infested Barrens,Go to Chimeral Wetlands
-g3_5,Chimeral Wetlands,Kill 「Xyclucian」 → town
-g3_town,Ziggurat Encampment,Collect the reward → Chimeral Wetlands
-g3_5,Chimeral Wetlands,Go to Jiquani's Machinarium
+g3_5,Chimeral Wetlands,Kill 「Xyclucian」 → Jiquani's Machinarium
 g3_6_1,Jiquani's Machinarium,Enter Jiquani's Sanctum
 g3_6_2,Jiquani's Sanctum,Kill 「Zicoatl」 → Jungle Ruins
 g3_3,Jungle Ruins,Go to The Matlan Waterways
