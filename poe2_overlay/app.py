@@ -1459,6 +1459,7 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     app.setApplicationName("poe2-saegida")
     ctl = Controller(app)  # noqa: F841 - 이벤트 루프 동안 유지
+    dog.watch_windows([int(ctl.overlay.winId()), int(ctl.overlay.toast.winId())])
     beat = QTimer()
     beat.timeout.connect(dog.heartbeat)
     beat.start(1000)

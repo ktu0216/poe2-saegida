@@ -41,6 +41,24 @@ class Watchdog:
     def stop(self) -> None:
         faulthandler.cancel_dump_traceback_later()
 
+    def watch_windows(self, hwnds: list[int]) -> None:
+        """Windows 가 창을 '응답 없음'으로 보는지 1초마다 확인해 그 순간 모든 스레드의 호출 위치를 남긴다.
+        2026-10-20: 응답 없음으로 닫혔는데 위의 3초 타이머 기록이 없었다 — 파이썬 타이머는 돌고 있었는데
+        창 메시지가 밀린 경우라 따로 본다 (IsHungAppWindow = 5초 넘게 메시지를 처리하지 않은 창)."""
+        import ctypes
+        import threading
+        user32 = ctypes.windll.user32
+
+        def run() -> None:
+            while True:
+                time.sleep(1.0)
+                hung = [h for h in hwnds if user32.IsHungAppWindow(h)]
+                if hung:
+                    self.write(f"창 응답 없음 (hwnd {hung}) — 스레드 호출 위치:")
+                    faulthandler.dump_traceback(file=self.file, all_threads=True)
+                    time.sleep(15)  # 같은 멈춤을 반복해서 남기지 않게
+        threading.Thread(target=run, name="hang-watch", daemon=True).start()
+
 
 SLOW_SEC = 1.5
 _active: "Watchdog | None" = None
