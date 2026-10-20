@@ -16,7 +16,7 @@ from PySide6.QtCore import QProcess, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import __version__, config, endgame, export, i18n, pricecard, progress_code, updater
+from . import __version__, config, endgame, export, gearcheck, i18n, pricecard, progress_code, updater
 from .i18n import t
 from .guide import Guide, is_town
 from .logparse import parse_line
@@ -188,6 +188,10 @@ class Controller:
         self.price_msg, self.price_color = "", "#e0b862"
         self.price_tools: tuple = ()  # 시세 카드 머리글 오른쪽 아이콘 (↗ 거래소, ✕ 닫기)
         self.price_head = ""  # 시세 카드 머리글 (💰 시세 · 리그)
+        self.gear_card: Optional[tuple] = None  # 🛡 장비 점검 카드 (머리글, 본문, 색, 아이콘)
+        self._gear_clear = QTimer()
+        self._gear_clear.setSingleShot(True)
+        self._gear_clear.timeout.connect(self._clear_gear)
         self._price_busy = False
         self._price_result = None  # 작업 스레드 → tick 에서 화면에
         self._price_clear = QTimer()
@@ -449,6 +453,9 @@ class Controller:
         self.overlay.show_mode_prompt(bool(c and c.mode_prompt))
         gems = self.gem_plan(c, snap.step.act if snap.step else "")
         self._notify_level_up(c, gems)
+        self._auto_gear_check(snap)
+        if self.gear_card and (fresh := self.gear_check_card()):  # 장비를 다시 등록하면 열린 카드도 바로 갱신
+            self.gear_card = fresh
         if self._boss_compact(snap):
             return
         self.overlay.zone_tips = self.zone_tips if self.settings.get("zone_tips", True) else {}
@@ -470,7 +477,7 @@ class Controller:
                             rule if in_town else None, HOTKEYS["copy_regex"], self.flash, self.item_msg + self.price_hint(),
                             gems, self.gem_names, self.show_gem_card, self.item_color, endgame=eg,
                             price_msg=self.price_msg, price_color=self.price_color, price_tools=self.price_tools,
-                            price_head=self.price_head)
+                            price_head=self.price_head, gear_card=self.gear_card)
 
     # ---------------------------------------------------------- 보스전 간단 모드
     def _boss_compact(self, snap) -> bool:
@@ -851,6 +858,11 @@ class Controller:
         q = self._price_query
         if q is None or self._price_busy:
             return
+        if href.startswith("tip:"):  # 장비 칸 아이콘 (마우스를 올리면 이름)
+            return
+        if href == "x:gear":
+            self._clear_gear()
+            return
         if href == "x:close":
             self._clear_price()
             return
@@ -896,14 +908,54 @@ class Controller:
         self.price_msg, self.price_color = html_text, color
         self.price_tools = tools or (("✕", "x:close", t("닫기")),)  # 오류·안내 카드도 닫을 수 있게
         self._price_clear.start(seconds * 1000)
-        # 알림 창은 평소 클릭 통과 — 시세 카드가 있는 동안만 눌러서 조건·거래소 열기·닫기 (포커스는 뺏지 않음)
-        set_click_through(int(self.overlay.toast.winId()), False)
+        self._toast_clickable()
         self.refresh()
 
     def _clear_price(self) -> None:
         self.price_msg = ""
-        set_click_through(int(self.overlay.toast.winId()), True)
+        self._toast_clickable()
         self.refresh()
+
+    def _toast_clickable(self) -> None:
+        """알림 창은 평소 클릭 통과 — 시세·장비 점검 카드가 있는 동안만 누를 수 있게 (포커스는 뺏지 않음)."""
+        set_click_through(int(self.overlay.toast.winId()), not (self.price_msg or self.gear_card))
+
+    # ---------------------------------------------------------- 🛡 장비 점검
+    def gear_check_card(self):
+        snap = self.tracker.snapshot()
+        c = snap.character
+        if c is None or c.name in PLACEHOLDERS or not snap.step:
+            return None
+        g = gearcheck.check(c.gear, c.rewards, c.level, snap.step.act, c.area_level)
+        return gearcheck.card(g, snap.step.act, "ko" if self.lang == "ko" else "en")
+
+    def toggle_gear_check(self) -> None:
+        if self.gear_card:
+            self._clear_gear()
+            return
+        self.gear_card = self.gear_check_card()
+        if self.gear_card:
+            self._gear_clear.start(90000)
+        self._toast_clickable()
+        self.refresh()
+
+    def _clear_gear(self) -> None:
+        self.gear_card = None
+        self._toast_clickable()
+        self.refresh()
+
+    def _auto_gear_check(self, snap) -> None:
+        """액트마다 처음 마을에 오면 한 번 장비 점검 카드를 띄운다 (구간별 점검)."""
+        c = snap.character
+        if (c is None or not snap.step or not is_town(c.zone) or c.name in PLACEHOLDERS or not snap.confirmed
+                or c.gear_checked_act == snap.step.act or not c.gear or self.gear_card):
+            return
+        c.gear_checked_act = snap.step.act
+        self.dirty = True
+        self.gear_card = self.gear_check_card()
+        if self.gear_card:
+            self._gear_clear.start(90000)
+            self._toast_clickable()
 
     def _show_uncut(self, kind: str, level: int) -> None:
         snap = self.tracker.snapshot()
@@ -1287,6 +1339,8 @@ class Controller:
             self.toggle_rewards()
         elif key == "gems":
             self.toggle_gem_card()
+        elif key == "gear":
+            self.toggle_gear_check()
         elif key == "expand":
             self.expand_compact()
 
@@ -1445,6 +1499,7 @@ class Controller:
         uc.setChecked(self.settings.get("update_check", True))
         uc.triggered.connect(lambda: self.toggle_setting("update_check"))
         um.addAction(uc)
+        m.addAction(t("🛡 장비 점검"), self.toggle_gear_check)
         a = m.addAction(t("💰 마지막 시세 다시 보기"), self.show_last_price)
         a.setEnabled(self._price_res is not None)
         m.addSeparator()

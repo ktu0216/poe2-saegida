@@ -138,6 +138,7 @@ class Character:
     league: str = ""
     mode: str = ""  # 사용자가 지정: 소프트코어/하드코어/SSF/HC SSF
     mode_prompt: bool = False  # 새 캐릭터: 모드 선택 버튼을 보여줄지 (선택/건너뛰기/진행하면 False)
+    gear_checked_act: str = ""  # 장비 점검 카드를 자동으로 띄운 마지막 액트 (액트마다 처음 마을에서 한 번)
     play_seconds: float = 0.0  # 자리 비움·로그아웃·긴 공백을 뺀 플레이 시간
     splits: dict[str, float] = field(default_factory=dict)  # 액트 -> 처음 들어갔을 때의 play_seconds
     # 가이드 단계 번호 -> {"boss": engaged|killed|died, "marker": 진행 표시}  (보스/진행 대사로 채움)

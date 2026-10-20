@@ -8,7 +8,7 @@ from typing import Callable, Optional
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QCursor, QFont, QGuiApplication, QIcon, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QMenu, QProgressBar, QPushButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QMenu, QProgressBar, QPushButton, QToolTip, QVBoxLayout, QWidget,
 )
 
 from .guide import Step, is_town
@@ -340,7 +340,7 @@ class Overlay(QWidget):
                regex: Optional[RegexRule] = None, regex_key: str = "", flash: str = "",
                item_msg: str = "", gems=None, gem_names=None, gem_card: bool = False,
                item_color: str = ACCENT, endgame=None, price_msg: str = "", price_color: str = ACCENT,
-               price_tools: tuple = (), price_head: str = "") -> None:
+               price_tools: tuple = (), price_head: str = "", gear_card: Optional[tuple] = None) -> None:
         rewards = rewards or []
         self._render_gems(gems, gem_names, hidden=gem_card)
         # 알림 창 카드: 순서 고정 (알림 → 아이템 비교 → 젬 → 정규식)
@@ -351,6 +351,8 @@ class Overlay(QWidget):
             cards.append((t("⚔ 아이템 비교"), item_msg, item_color))
         if price_msg:
             cards.append((price_head or t("💰 시세"), price_msg, price_color, tuple(price_tools)))
+        if gear_card:  # 🛡 장비 점검 (머리글, 본문, 색, 아이콘)
+            cards.append(gear_card)
         if gem_card:  # Ctrl+Alt+G
             if gems is not None:
                 head, body = _gem_card(gems, gem_names)
@@ -632,6 +634,7 @@ class Overlay(QWidget):
     # ------------------------------------------------------------ 오른쪽 위 아이콘 (마우스를 올렸을 때만)
     TOOLS = (("◀", "prev", "이전 단계 (Ctrl+Alt+←)"), ("▶", "next", "다음 단계 (Ctrl+Alt+→)"),
              ("🏆", "rewards", "영구 보상·구간 기록 (Ctrl+Alt+R)"), ("💎", "gems", "젬 카드 (Ctrl+Alt+G)"),
+             ("🛡", "gear", "장비 점검"),
              ("⚙", "menu", "전체 메뉴 (우클릭과 같음)"))
 
     def _build_tools(self, fs: int) -> None:
@@ -783,12 +786,20 @@ class Toast(QWidget):
                 b.setStyleSheet(f"color:{TEXT}; background:transparent;")
                 b.setWordWrap(True)
                 b.setTextFormat(Qt.RichText)
-            if "<a " in part:  # 조건 켜고 끄기, 다시 검색
+            if "<a " in part:  # 조건 켜고 끄기, 다시 검색 / 장비 칸 아이콘 (tip: 마우스를 올리면 이름)
                 b.setTextInteractionFlags(Qt.LinksAccessibleByMouse)
                 b.linkActivated.connect(self.link.emit)
+                b.linkHovered.connect(self._hover)
             b.setText(part)
             lay.addWidget(b)
         return f
+
+    @staticmethod
+    def _hover(href: str) -> None:
+        if href.startswith("tip:"):
+            QToolTip.showText(QCursor.pos(), href[4:])
+        else:
+            QToolTip.hideText()
 
     def setWindowOpacity(self, value: float) -> None:
         super().setWindowOpacity(max(value, 0.9))  # 카드는 패널보다 덜 투명하게 (읽기 쉽게)
