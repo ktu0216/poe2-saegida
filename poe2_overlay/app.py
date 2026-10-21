@@ -855,13 +855,13 @@ class Controller:
         if href.startswith("http"):
             webbrowser.open(href)
             return
+        if href.startswith("tip:"):  # 장비 칸 아이콘 (마우스를 올리면 정보)
+            return
+        if href == "x:gear":  # 시세 카드가 없을 때도 닫혀야 한다 (아래 시세 확인보다 먼저, 2026-10-22)
+            self._clear_gear()
+            return
         q = self._price_query
         if q is None or self._price_busy:
-            return
-        if href.startswith("tip:"):  # 장비 칸 아이콘 (마우스를 올리면 이름)
-            return
-        if href == "x:gear":
-            self._clear_gear()
             return
         if href == "x:close":
             self._clear_price()

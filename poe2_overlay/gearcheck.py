@@ -59,6 +59,26 @@ class GearCheck:
         return not self.missing and all(self.res.get(e, 0) >= RES_CAP for e in ELEMENTS)
 
 
+def _summary(it: Item) -> str:
+    """칸 아이콘에 마우스를 올렸을 때: 이름 + 이 칸이 주는 저항·생명력·방어 (어느 칸을 바꿀지 고를 때)."""
+    from .i18n import t
+    parts = []
+    for kind, v in it.res.items():
+        parts.append(f"{t('카오스' if kind == '혼돈' else kind)} {v}%")
+    if it.life:
+        parts.append(t("생명력 +{n}", n=it.life))
+    for label, v in (("방어 {n}", it.armour), ("회피 {n}", it.evasion), ("보호막 {n}", it.energy_shield)):
+        if v:
+            parts.append(t(label, n=v))
+    if it.move_speed:
+        parts.append(t("이속 {n}%", n=it.move_speed))
+    if it.is_weapon:
+        parts.append(f"DPS {it.dps:.0f}")
+    name = it.name.split(" / ")[-1] if it.rarity in ("희귀", "Rare") else it.name.split(" / ")[0]
+    head = f"{it.name.split(' / ')[0]} ({name})" if name != it.name.split(" / ")[0] else name
+    return head + ("<br>" + " · ".join(parts) if parts else "")
+
+
 def _reward_item(rewards: list[str]) -> Optional[Item]:
     """받은 영구 보상 문구를 아이템 옵션처럼 읽는다 (저항·생명력)."""
     if not rewards:
@@ -78,7 +98,7 @@ def check(gear: dict[str, str], rewards: list[str], char_level: int, act: str, a
             st = "none"  # 양손 무기만 든 경우 보조 손은 비어 있는 게 정상
         else:
             st = "miss"
-        g.states.append((key, icon, st, it.name.split(" / ")[0] if it else ""))
+        g.states.append((key, icon, st, _summary(it) if it else ""))
     total: dict[str, int] = {}
     parts = [it for it in items.values() if it is not None]
     if (bonus := _reward_item(rewards)) is not None:
