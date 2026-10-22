@@ -125,3 +125,4 @@ Everything is free and will stay free. If it helped you, ☕ [buy me a coffee on
 - English client log format: documented in [bear421/poe-map-log-viewer](https://github.com/bear421/poe-map-log-viewer) (MIT)
 - Gem internal ID → name: [Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) `Data/Gems.lua`
 - Some interlude tips: summarised from the [poe2way act guide](https://www.poe2way.com/act-guide/ko)
+- Equipment slot icons: [game-icons.net](https://game-icons.net) — Lorc, Delapouite ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), background removed and recoloured, `guides/icons/LICENSE.txt`)

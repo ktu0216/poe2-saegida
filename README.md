@@ -119,3 +119,4 @@ Grinding Gear Games, Kakao Games와 관련 없는 개인 제작 도구입니다.
 - 영어 클라이언트 로그 형식: [bear421/poe-map-log-viewer](https://github.com/bear421/poe-map-log-viewer) (MIT) 문서
 - 젬 내부 ID → 이름: [Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) `Data/Gems.lua`
 - 막간 지역 팁 일부: [poe2way 액트 가이드](https://www.poe2way.com/act-guide/ko) 요약
+- 장비 칸 아이콘: [game-icons.net](https://game-icons.net) — Lorc, Delapouite ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 배경을 빼고 색만 바꿈, `guides/icons/LICENSE.txt`)

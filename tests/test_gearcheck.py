@@ -38,3 +38,14 @@ def test_card_renders_icons_and_tips():
     g = check({MAIN: BOW}, [], 41, "액트 4")
     head, body, color, tools = card(g, "액트 4")
     assert "🛡" in head and "-30" in head and 'href="tip:' in body and tools[0][1] == "x:gear"
+
+
+def test_silhouette_icons_render(tmp_path):
+    from PySide6.QtGui import QGuiApplication
+    from poe2_overlay.gearcheck import ICON_FILE, card, icon_png
+    app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841
+    for key in ICON_FILE:
+        assert icon_png(tmp_path, key, False) and icon_png(tmp_path, key, True)
+    g = check({MAIN: BOW}, [], 41, "액트 4")
+    _, body, _, _ = card(g, "액트 4", icons=lambda k, m: icon_png(tmp_path, k, m))
+    assert body.count("<img ") == 9  # 보조 손은 양손 활이라 필요 없음(–)

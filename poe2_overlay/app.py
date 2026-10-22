@@ -927,7 +927,8 @@ class Controller:
         if c is None or c.name in PLACEHOLDERS or not snap.step:
             return None
         g = gearcheck.check(c.gear, c.rewards, c.level, snap.step.act, c.area_level)
-        return gearcheck.card(g, snap.step.act, "ko" if self.lang == "ko" else "en")
+        return gearcheck.card(g, snap.step.act, "ko" if self.lang == "ko" else "en",
+                              icons=lambda key, miss: gearcheck.icon_png(config.APP_DIR / "icons", key, miss))
 
     def toggle_gear_check(self) -> None:
         if self.gear_card:

@@ -16,7 +16,7 @@ from .items import MAIN, OFF, Item, giant_grip, parse_item
 RES_CAP = 75
 ELEMENTS = ("화염", "냉기", "번개")
 # 칸 순서와 아이콘 (손 칸은 무기 종류와 상관없이 손 — 활·지팡이·양손 두 개 등 조합이 다양하다)
-SLOTS = ((MAIN, "✋"), (OFF, "🤚"), ("투구", "🪖"), ("갑옷", "👕"), ("장갑", "🧤"), ("장화", "👢"),
+SLOTS = ((MAIN, "✋"), (OFF, "🤚"), ("투구", "👑"), ("갑옷", "👕"), ("장갑", "🧤"), ("장화", "👢"),
          ("허리띠", "🪢"), ("목걸이", "📿"), ("반지", "💍"), ("반지#2", "💍"))
 SLOT_NAME = {MAIN: "주 손", OFF: "보조 손", "반지": "반지 1", "반지#2": "반지 2"}
 WEAPON_GAP = 10  # 주 손 무기 요구 레벨이 캐릭터 레벨보다 이만큼 낮으면 교체 시기
@@ -137,8 +137,45 @@ def check(gear: dict[str, str], rewards: list[str], char_level: int, act: str, a
     return g
 
 
-def card(g: GearCheck, act: str, lang: str = "ko"):
-    """→ (머리글 html, 본문 html, 테두리 색, 아이콘들). 칸 아이콘에 마우스를 올리면 칸 이름·아이템 (링크 tip:)."""
+# 칸 → 실루엣 아이콘 (guides/icons, game-icons.net CC BY 3.0) · 보조 손은 손을 좌우 반전
+ICON_FILE = {MAIN: ("hand", False), OFF: ("hand", True), "투구": ("helmet", False), "갑옷": ("body", False),
+             "장갑": ("gloves", False), "장화": ("boots", False), "허리띠": ("belt", False),
+             "목걸이": ("amulet", False), "반지": ("ring", False), "반지#2": ("ring", False)}
+ICON_OK, ICON_MISS = "#d8d0c0", "#ff8a65"
+
+
+def icon_png(folder, key: str, missing: bool) -> Optional[str]:
+    """실루엣 SVG 를 색을 입혀 PNG 로 (한 번 만들어 두고 재사용). 실패하면 None (이모지로 대신)."""
+    from pathlib import Path
+    from .config import resource_dir
+    name, mirror = ICON_FILE[key]
+    color = ICON_MISS if missing else ICON_OK
+    out = Path(folder) / f"{name}{'_m' if mirror else ''}_{color.strip('#')}.png"
+    if out.exists():
+        return out.as_posix()
+    try:
+        from PySide6.QtCore import QByteArray, QRectF, Qt
+        from PySide6.QtGui import QImage, QPainter, QTransform
+        from PySide6.QtSvg import QSvgRenderer
+        svg = (resource_dir() / "guides" / "icons" / f"{name}.svg").read_text(encoding="utf-8")
+        r = QSvgRenderer(QByteArray(svg.replace('fill="#fff"', f'fill="{color}"').encode()))
+        img = QImage(66, 66, QImage.Format_ARGB32)  # 22px 로 보이니 3배로 그려 선명하게
+        img.fill(Qt.transparent)
+        painter = QPainter(img)
+        r.render(painter, QRectF(0, 0, 66, 66))
+        painter.end()
+        if mirror:
+            img = img.transformed(QTransform().scale(-1, 1))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        img.save(str(out))
+        return out.as_posix()
+    except Exception:
+        return None
+
+
+def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
+    """→ (머리글 html, 본문 html, 테두리 색, 아이콘들). 칸 아이콘에 마우스를 올리면 칸 이름·아이템 (링크 tip:).
+    icons: (칸, 미등록?) → PNG 경로 (없으면 이모지)."""
     import html
     from .i18n import act as tact, t
     esc = html.escape
@@ -148,6 +185,8 @@ def card(g: GearCheck, act: str, lang: str = "ko"):
     cells = []
     for key, icon, st, name in g.states:
         tip = esc(t(SLOT_NAME.get(key, key)) + (f": {name}" if name else ""), quote=True)
+        if icons and st != "none" and (png := icons(key, st == "miss")):
+            icon = f'<img src="{png}" width="22" height="22">'
         if st == "ok":
             cells.append(f'<a href="tip:{tip}" style="text-decoration:none">{icon}</a>')
         elif st == "miss":  # 미등록: 빨간 바탕

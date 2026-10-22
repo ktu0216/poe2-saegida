@@ -1,0 +1,13 @@
+Equipment slot icons from game-icons.net, licensed under CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). Background removed; colour is set at runtime.
+
+hand.svg    "Hand" by Lorc
+helmet.svg  "Visored helm" by Lorc
+body.svg    "Breastplate" by Lorc
+gloves.svg  "Gloves" by Delapouite
+boots.svg   "Boots" by Lorc
+belt.svg    "Belt armor" by Delapouite
+amulet.svg  "Gem necklace" by Lorc
+ring.svg    "Ring" by Delapouite
+
+https://game-icons.net
