@@ -46,9 +46,18 @@ _SPIRIT_MOD = re.compile(r"^정신력 \+(\d+)$|^\+(\d+) to Spirit$")  # 목걸�
 _ADDED = re.compile(r"공격 시 (물리|화염|냉기|번개|혼돈|카오스) 피해 (\d+)~(\d+) 추가")
 _ADDED_EN = re.compile(r"Adds (\d+) to (\d+) (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks")
 # 주문 무기·장신구: "주문 피해 42% 증가" / "42% increased Spell Damage" (치명타 주문 피해 보너스는 제외)
-_INC = re.compile(r"^(주문|카오스|혼돈|화염|냉기|번개|원소) 피해 (\d+)% 증가$|^(\d+)% increased (Spell|Chaos|Fire|Cold|Lightning|Elemental) Damage$")
+_INC = re.compile(r"^(주문|카오스|혼돈|화염|냉기|번개|원소|투사체|공격) 피해 (\d+)% 증가$"
+                  r"|^(\d+)% increased (Spell|Chaos|Fire|Cold|Lightning|Elemental|Projectile|Attack) Damage$")
 _INC_KIND = {"Spell": "주문", "Chaos": "카오스", "혼돈": "카오스", "Fire": "화염", "Cold": "냉기", "Lightning": "번개",
-             "Elemental": "원소"}
+             "Elemental": "원소", "Projectile": "투사체", "Attack": "공격"}
+# 무기 종류 스킬 피해: "활 스킬로 주는 피해 14% 증가" / "14% increased Damage with Bow Skills" (화살통에 흔함)
+_INC_WEAPON = re.compile(r"^(활|석궁|창|마법봉|셉터|지팡이|육척봉) 스킬로 주는 피해 (\d+)% 증가$"
+                         r"|^(\d+)% increased Damage with (Bow|Crossbow|Spear|Wand|Sceptre|Staff|Quarterstaff) Skills$")
+_WEAPON_KIND = {"Bow": "활", "Crossbow": "석궁", "Spear": "창", "Wand": "마법봉", "Sceptre": "셉터", "Staff": "지팡이",
+                "Quarterstaff": "육척봉"}
+# 공격력 계산: 스킬 레벨 +1 ≈ 피해 10% (레벨링 구간 젬 레벨 1당 대략)
+SKILL_LEVEL_PCT = 10
+_ATTACK_SKILL_KINDS = ("투사체", "활", "공격", "Projectile", "Bow", "Attack")
 # 장신구의 공격 속도 (무기의 공격 속도는 이미 "초당 공격 횟수"에 들어 있다)
 _ATKSPD = re.compile(r"^공격 속도 (\d+)% 증가$|^(\d+)% increased Attack Speed$")
 # 장신구의 고정 방어 옵션 (방어구는 속성 줄 "회피: 118" 에 이미 합쳐져 있다)
@@ -232,6 +241,9 @@ def parse_item(text: str) -> Optional[Item]:
             kind = m[1] or m[4]
             kind = _INC_KIND.get(kind, kind)
             item.inc_damage[kind] = item.inc_damage.get(kind, 0) + int(m[2] or m[3])
+        if m := _INC_WEAPON.match(ln):
+            kind = _WEAPON_KIND.get(m[4], m[4]) if m[3] else m[1]
+            item.inc_damage[kind] = item.inc_damage.get(kind, 0) + int(m[2] or m[3])
         if not item.is_weapon and (m := _ATKSPD.match(ln)):
             item.attack_speed += int(m[1] or m[2])
         if item.slot in JEWELRY and (m := _FLAT_DEF.match(ln)):
@@ -371,11 +383,43 @@ def build_profile(gear: dict[str, str]) -> str:
     return "attack" if main.is_weapon else "caster"
 
 
-def defense_score(it: Item, profile: str = "") -> float:
-    """방어구·장신구 비교 점수 (compare 의 판정과 같은 가중치)."""
-    return (it.life + it.res_total * 3 + it.move_speed * MOVE_WEIGHT + it.attributes + it.added_avg * 2
-            + (it.armour + it.evasion + it.energy_shield) / 10 + it.spirit / 2
-            + sum(it.skill_levels.values()) * 30 + caster_score(it, profile))
+_WEAPON_CLASS_KIND = {"활": "활", "Bows": "활", "쇠뇌": "석궁", "Crossbows": "석궁", "창": "창", "Spears": "창"}
+
+
+def attack_gain(it: Item, weapon: Optional[Item]) -> Optional[float]:
+    """공격형 빌드에서 이 아이템이 주 손 무기 기준으로 공격력을 몇 % 올리는지 (대략).
+    추가 피해는 무기 한 방 평균 대비, 피해 증가는 해당 피해 비중만큼, 스킬 레벨 +1 ≈ 10%, 공격 속도 그대로.
+    무기를 모르면 None (예전 가중치로). 2026-10-25: 번개 1~13 추가 화살통이 '투사체 스킬 +1·활 피해 14%' 화살통보다
+    게임에서 셌는데 스킬 레벨 1 = 30점으로 봐서 반대로 판정하던 문제."""
+    if weapon is None or not weapon.is_weapon:
+        return None
+    hit = {k: weapon.avg(k) for k in weapon.damage}
+    base = sum(hit.values())
+    if base <= 0:
+        return None
+    share = lambda kinds: sum(hit.get(k, 0) for k in kinds) / base
+    pct = it.added_avg / base * 100
+    weapon_kind = _WEAPON_CLASS_KIND.get(weapon.item_class, "")
+    for kind, v in it.inc_damage.items():
+        if kind in ("투사체", "공격") or kind == weapon_kind:
+            pct += v
+        elif kind == "원소":
+            pct += v * share(("화염", "냉기", "번개"))
+        elif kind in ("화염", "냉기", "번개", "카오스"):
+            pct += v * share((kind, "혼돈" if kind == "카오스" else kind))
+    pct += sum(v for k, v in it.skill_levels.items() if k in _ATTACK_SKILL_KINDS) * SKILL_LEVEL_PCT
+    pct += it.attack_speed
+    return pct
+
+
+def defense_score(it: Item, profile: str = "", weapon: Optional[Item] = None) -> float:
+    """방어구·장신구 비교 점수 (compare 의 판정과 같은 가중치). 공격형이고 무기를 알면 공격력은 attack_gain % = 1점."""
+    rest = (it.life + it.res_total * 3 + it.move_speed * MOVE_WEIGHT + it.attributes
+            + (it.armour + it.evasion + it.energy_shield) / 10 + it.spirit / 2)
+    gain = attack_gain(it, weapon) if profile == "attack" else None
+    if gain is not None:
+        return rest + gain
+    return rest + it.added_avg * 2 + sum(it.skill_levels.values()) * 30 + caster_score(it, profile)
 
 
 def caster_score(it: Item, profile: str = "") -> float:
@@ -408,7 +452,7 @@ def _label(key: str) -> str:
     return t(key)
 
 
-def compare(new: Item, old: Optional[Item], profile: str = "") -> tuple[str, list[str], int]:
+def compare(new: Item, old: Optional[Item], profile: str = "", weapon: Optional[Item] = None) -> tuple[str, list[str], int]:
     """(제목, 변화 목록, 판정 +1 좋음 / -1 나쁨 / 0 비슷·기준 없음). profile: build_profile — 공격형이면 주문 옵션을 빼고 본다."""
     if new.is_weapon:
         title = f"DPS {new.dps:.1f}"
@@ -446,6 +490,15 @@ def compare(new: Item, old: Optional[Item], profile: str = "") -> tuple[str, lis
         return " · ".join(parts) or new.item_class, [], 0
     prev = rows(old)
     diffs = [f"{_label(k)} {cur[k] - prev[k]:+g}" for k in cur if cur[k] != prev[k]]
+    gain_new = attack_gain(new, weapon) if profile == "attack" else None
+    gain_old = attack_gain(old, weapon) if profile == "attack" else None
+    if gain_new is not None and gain_old is not None:
+        # 공격력은 무기 기준 % 로 한 번에 (추가 피해·피해 증가·스킬 레벨·공격 속도를 합친 값)
+        if round(gain_new - gain_old):
+            diffs.insert(0, t("공격력 {n}% (무기 기준)", n=f"{gain_new - gain_old:+.0f}"))
+        score = defense_score(new, profile, weapon) - defense_score(old, profile, weapon)
+        verdict = 1 if score > 2 else (-1 if score < -2 else 0)
+        return new.name.split(" / ")[-1] or new.item_class, diffs, verdict
     # 액트 진행 기준 가중치: 저항 1% 는 생명력 3 정도로 본다 (하드코어·저항 미달 구간에서 저항이 더 귀함)
     score = ((cur["생명력"] - prev["생명력"])
              + (cur["저항 합"] - prev["저항 합"]) * 3

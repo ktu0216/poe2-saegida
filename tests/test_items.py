@@ -365,3 +365,16 @@ def test_jewelry_attack_speed_counts_for_attack_builds():
     b = parse_item("아이템 종류: 장갑\n아이템 희귀도: 마법\nY\n--------\n")
     assert a.attack_speed == 8
     assert compare(a, b, "attack")[2] == 1 and compare(a, b, "caster")[2] == 0
+
+
+def test_quiver_attack_gain_vs_skill_level():
+    # 번개 1~13 추가 화살통이 '투사체 스킬 +1 · 활 피해 14%' 화살통보다 게임에서 셌는데 반대로 판정하던 문제 (2026-10-25)
+    import json
+    from pathlib import Path
+    from poe2_overlay.items import attack_gain
+    d = json.loads((Path(__file__).parent / "fixtures" / "quiver_bow_ko.json").read_text(encoding="utf-8"))
+    bow, eq, shop = (parse_item(d[k]) for k in ("bow", "equipped", "shop"))
+    assert shop.inc_damage == {"활": 14} and shop.skill_levels == {"투사체": 1}
+    assert round(attack_gain(eq, bow)) == 55 and round(attack_gain(shop, bow)) == 41
+    _, diffs, verdict = compare(shop, eq, "attack", bow)
+    assert verdict == -1 and diffs[0].startswith("공격력 -14%")

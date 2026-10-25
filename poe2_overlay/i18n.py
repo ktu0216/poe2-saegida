@@ -194,6 +194,7 @@ EN: dict[str, str] = {
     "✕ 닫기": "✕ Close",
     "닫기": "Close",
     "조건 원래대로": "Reset filters",
+    "공격력 {n}% (무기 기준)": "Attack {n}% (vs your weapon)",
     "🛡 장비 점검": "🛡 Gear check",
     "장비 점검": "Gear check",
     "저항 {n}%": "res {n}%",
