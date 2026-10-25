@@ -39,3 +39,16 @@ def test_act_splits_and_pb():
     assert pbs == {"액트 1": 40 * 60}
     view = timer_view(t.chars["new"], pbs, live_extra=60)
     assert view.act == "액트 1" and view.act_time == 31 * 60 and view.pb == 40 * 60
+
+
+def test_act4_split_starts_in_kingsmarch():
+    # 액트 3 을 끝내고 킹스마치에 오면 바로 '액트 4' 구간 (예전엔 첫 사냥터까지 '액트 3' 으로 보였다, 2026-10-26)
+    from poe2_overlay.guide import Guide, parse_csv
+    from poe2_overlay.logparse import AreaEntered, LevelUp
+    from poe2_overlay.tracker import Tracker
+    g = Guide(parse_csv("g3_town,지구라트 야영지,대화 → 액트 4\ng4_town,킹스마치,알바 대화\ng4_2_1,닻의 만,이동\n"), "t")
+    t = Tracker(g)
+    for ev in (AreaEntered("2026/10/26 02:25:32", "1", "G3_town", 44), LevelUp("2026/10/26 02:25:33", "1", "me", "데드아이", 40),
+               AreaEntered("2026/10/26 02:26:16", "1", "G4_town", 53)):
+        t.feed(ev) if hasattr(t, "feed") else t.on_event(ev)
+    assert "액트 4" in t.snapshot().character.splits

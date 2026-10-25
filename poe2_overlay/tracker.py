@@ -483,7 +483,9 @@ class Tracker:
         # 구간은 그 액트의 사냥터에 처음 들어갈 때 시작 (막간 마을은 서로 오갈 수 있어 들르기만 해도 시작되면 안 된다).
         # 단, 지구라트 피난처는 캠페인을 끝내야 갈 수 있으니 들어가면 바로 캠페인 끝 (가이드의 '캠페인 완료!'와 맞춘다)
         endgame_town = code.lower() == "g_endgame_town"
-        if act and act not in c.splits and (not is_town(code) or endgame_town):
+        # 액트 4 는 마을(킹스마치)에서 시작한다 — 마을을 빼면 액트 4 에 와서도 첫 사냥터 전까지 '액트 3' 시간으로 보였다 (2026-10-26)
+        starts_in_town = code.lower() == "g4_town"
+        if act and act not in c.splits and (not is_town(code) or endgame_town or starts_in_town):
             c.splits[act] = c.play_seconds
             if act == "엔드게임" and not c.campaign_done:
                 c.campaign_done = ts
