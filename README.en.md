@@ -42,6 +42,7 @@ https://github.com/user-attachments/assets/2c27bfc5-b0f1-4ccb-b99c-745cacdffff7
 | **Item compare** | Ctrl+C a piece of gear in game and see if it beats what you are wearing. |
 | **Price check 💰** | Ctrl+V within 2 s after Ctrl+C — lowest and middle trade prices (with exalted equivalents); toggle filters on the card. |
 | **Gear check 🛡** | From what you wear + permanent rewards − the per-act resistance penalty: are your resistances and life enough, and which slot to fix. Low resistances stay on the panel as one line. |
+| **Vendor regex 🔎** | Talk to a vendor and a shop search regex for your build's skills, weapon and missing resistances is copied to the clipboard. |
 | **Gem guide** | Reads the build linked in the in-game Build Planner and shows the skills and supports for your level, and what unlocks next. |
 | **Build zip sorting 📦** | Zips downloaded from build sites go into the Build Planner numbered in order (`Build 01. Act 1`), with the build's game version shown. |
 | **Completion card · LiveSplit** | Finish the campaign and a shareable card (PNG) with your act times is saved; splits export to a LiveSplit file. |

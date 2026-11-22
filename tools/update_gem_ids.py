@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "guides" / "gem_ids_pob.json"
+TAGS = {"attack", "spell", "projectile", "minion", "melee", "totem", "fire", "cold", "lightning", "chaos", "physical"}
 _ENTRY = re.compile(r'\n\t\["[^"]+"\] = \{(.*?)\n\t\},', re.S)
 
 
@@ -28,7 +29,16 @@ def main() -> int:
             continue
         key = game_id[1].rsplit("/", 1)[-1]
         # 미가공 정신력 젬으로 만드는 젬 = gemType "Buff" (전령·소모 등). 소환수(Minion)는 지속형이어도 스킬 젬
-        table.setdefault(key, {"name": name[1], "spirit": 'gemType = "Buff"' in body})
+        entry = {"name": name[1], "spirit": 'gemType = "Buff"' in body}
+        # 자동 상점 정규식용: 스킬 종류 태그와 필요한 무기 (보조 젬은 빼도 된다 — 활성 스킬만 본다)
+        if "grants_active_skill = true" in body:
+            tags = re.search(r"\n\t\ttags = \{(.*?)\n\t\t\}", body, re.S)
+            keep = [t for t in re.findall(r"(\w+) = true", tags[1]) if t in TAGS] if tags else []
+            if keep:
+                entry["tags"] = keep
+            if w := re.search(r'\n\t\tweaponRequirements = "([^"]+)"', body):
+                entry["weapon"] = w[1]
+        table.setdefault(key, entry)
     OUT.write_text(json.dumps({"_comment": "Path of Building(PoE2) Data/Gems.lua 에서 생성 — tools/update_gem_ids.py",
                                "ids": dict(sorted(table.items()))}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(table)}개 → {OUT}")

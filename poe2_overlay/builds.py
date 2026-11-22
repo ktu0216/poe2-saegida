@@ -625,3 +625,19 @@ def uncut_advice(build: BuildFile, kind: str, level: int, char_level: int, names
     if nxt:
         parts.append("다음: " + " · ".join(f"{esc(names(g.id))} (Lv {g.lo})" for g in nxt))
     return "<br>".join(parts)
+
+
+def skill_info(names: "GemNames", gem_ids: list[str]) -> list[dict]:
+    """활성 스킬 젬들의 POB 정보 (tags·weapon). 정보가 없는 젬(전직 스킬 등)은 뺀다."""
+    out = []
+    for gid in gem_ids:
+        e = names.pob.get(gid.rsplit("/", 1)[-1])
+        if e and (e.get("tags") or e.get("weapon")):
+            out.append(e)
+    return out
+
+
+def main_skills(gp: "GemPlan") -> list[str]:
+    """지금 쓰는 주력 스킬 (보조 젬을 단 스킬). 없으면 지금 젬 전부 — 이동기·오라 등 곁가지가 무기 판단을 흐리지 않게."""
+    main = [g.id for g in gp.now if g.supports]
+    return main or [g.id for g in gp.now]

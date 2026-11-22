@@ -167,6 +167,11 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 - Talking to a vendor in town copies a shop search regex for your build and act to the clipboard. Paste with `Ctrl+V`.
 - Copy manually with `Ctrl+Alt+C`; auto-copy can be turned off in the menu.
 - The regex follows the **game language** (item text): English and Korean rules exist for the bundled builds. A regex with spaces is copied in quotes so the game treats it as one search.
+- **Auto regex**: when no build rule matches, one is built for you. The card reads like `Auto (attack · melee · quarterstaff · res)`.
+  - Always: movement speed, life
+  - Build: spell/attack, projectile, minion and melee from the linked build's main skills (skills with supports), plus the weapon type they use most
+  - Right now: elemental resistances below 75% once all your 🛡 gear is registered
+  - Order: a build rule by name → auto from the build → class rule → auto from gear and resistances only. Turn it off with Right-click → **Build vendor regex from your build and resistances**.
 
 ## 10. Endgame log
 

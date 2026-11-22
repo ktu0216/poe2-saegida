@@ -21,9 +21,9 @@ from .i18n import t
 from .guide import Guide, is_town
 from .logparse import parse_line
 from .logtail import LogTail, iter_lines
-from .regex import RegexBook
+from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
 from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
-                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, suggest_family,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
@@ -189,6 +189,7 @@ class Controller:
         self.price_msg, self.price_color = "", "#e0b862"
         self.price_tools: tuple = ()  # 시세 카드 머리글 오른쪽 아이콘 (↗ 거래소, ✕ 닫기)
         self.price_head = ""  # 시세 카드 머리글 (💰 시세 · 리그)
+        self._weapon_cls: tuple = (None, "")  # (주 손 아이템 글, 무기 키) — 자동 정규식용
         self._gear_cache: tuple = (None, None)  # (입력, GearCheck) — 패널의 저항 한 줄용
         self.gear_card: Optional[tuple] = None  # 🛡 장비 점검 카드 (머리글, 본문, 색, 아이콘)
         self._gear_clear = QTimer()
@@ -479,16 +480,14 @@ class Controller:
                 self._pbs_for = c.name
             pbs = self._pbs if self.settings.get("show_pb", False) else {}
             timer = timer_view(c, pbs, self.live_extra())
-        rule = None
-        if c and snap.step:
-            rule = self.regex_book.select(self.active_builds.get(c.name, ""), c.cls, snap.step.act)
+        gems = self.gem_plan(c, snap.step.act if snap.step else "")
+        rule = self.pick_regex(c, snap, gems) if c and snap.step and c.name not in PLACEHOLDERS else None
         self.current_regex = rule
         in_town = bool(c and is_town(c.zone))
         if c is not None and c.mode_prompt and (c.mode or c.cursor > 0):
             c.mode_prompt = False  # 이미 정했거나, 고르지 않고 다음 단계로 진행 → 비워 둔다
             self.dirty = True
         self.overlay.show_mode_prompt(bool(c and c.mode_prompt))
-        gems = self.gem_plan(c, snap.step.act if snap.step else "")
         self._notify_level_up(c, gems)
         self._auto_gear_check(snap)
         if self.gear_card and (fresh := self.gear_check_card()):  # 장비를 다시 등록하면 열린 카드도 바로 갱신
@@ -516,6 +515,30 @@ class Controller:
                             price_msg=self.price_msg, price_color=self.price_color, price_tools=self.price_tools,
                             price_head=self.price_head, gear_card=self.gear_card, build_card=self.build_card,
                             gear_line=self._gear_line(snap, bool(snap.flags.get("soon")) and snap.in_step_zone))
+
+    def pick_regex(self, c, snap, gems):
+        """상점 정규식: 빌드 이름이 맞는 규칙 > 빌드 스킬로 만든 자동 > 직업 규칙 > 장비·저항만으로 만든 자동."""
+        act = snap.step.act
+        for name in (self.settings.get("char_builds", {}).get(c.name, ""), self.active_builds.get(c.name, "")):
+            if name and (r := self.regex_book.for_build(name, act)):
+                return r
+        auto = self.settings.get("auto_regex", True)
+        skills = skill_info(self.gem_names, main_skills(gems)) if gems else []
+        if auto and skills:
+            return self._auto_regex(c, snap, skills)
+        return self.regex_book.for_class(c.cls, act) or (self._auto_regex(c, snap, []) if auto else None)
+
+    def _auto_regex(self, c, snap, skills: list[dict]):
+        kinds, weapons = regex_build_profile(skills)
+        if not weapons and MAIN in c.gear:  # 빌드로 무기를 모르면 등록한 주 손 무기 종류로
+            if self._weapon_cls[0] != c.gear[MAIN]:
+                it = parse_item(c.gear[MAIN])
+                self._weapon_cls = (c.gear[MAIN], CLASS_TO_WEAPON.get(it.item_class, "") if it else "")
+            if self._weapon_cls[1]:
+                weapons = [self._weapon_cls[1]]
+        g = self._gear_state(snap)
+        low = [e for e in gearcheck.ELEMENTS if g.res.get(e, 0) < gearcheck.RES_CAP] if g and not g.missing else []
+        return auto_rule(self.log_lang, kinds, weapons, low)
 
     def _gear_line(self, snap, soon: bool = False) -> str:
         """패널에 늘 보이는 장비 한 줄: 모자란 저항·남은 등록 칸 (장비를 하나라도 등록한 캐릭터만)."""
@@ -1634,6 +1657,7 @@ class Controller:
 
         for key, text in (("boss_compact", "보스전 간단 모드 (한 줄)"), ("tab_hint", "보스전 시작 시 Tab → 미니맵 안내"),
                           ("zone_tips", "지역 길 찾기 메모 (🧭)"), ("gear_line", "패널에 모자란 저항 표시 (🛡)"),
+                          ("auto_regex", "빌드·저항으로 상점 정규식 자동 만들기"),
                           ("build_zip_watch", "받은 빌드 zip 알림 (다운로드 폴더)")):
             act = QAction(t(text), m, checkable=True)
             act.setChecked(self.settings.get(key, True))

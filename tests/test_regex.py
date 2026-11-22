@@ -54,3 +54,27 @@ def test_deadeye_act1_and_later_rules():
     assert en.select("", "Deadeye", "막간 1").name == "Ice Shot Deadeye"
     assert "Bow Skill" in en.select("", "Deadeye", "액트 3").regex  # 복사 원문의 'Bow 스위치'(자동 번역) 바로잡음
     assert BOOK.select("", "데드아이", "액트 2").name == "얼음 데드아이"
+
+
+def test_auto_regex_from_build_skills_and_low_res():
+    from poe2_overlay.regex import auto_rule, build_profile
+    skills = [{"name": "Storm Wave", "tags": ["attack", "melee", "lightning"], "weapon": "Quarterstaff"},
+              {"name": "Pounce", "tags": ["attack", "melee"], "weapon": "Talisman"},
+              {"name": "Herald of Thunder", "tags": ["lightning"], "weapon": "Any Martial Weapon"}]
+    kinds, weapons = build_profile(skills)
+    assert kinds == {"attack", "melee"} and weapons == ["Quarterstaff"]  # 같은 수면 앞(주력) 스킬의 무기, Any 는 빼고
+    r = auto_rule("ko", kinds, weapons, ["번개"])
+    assert r.regex.startswith("이동 속도|번개 저항|생명력") and "근접" in r.regex and "육척봉" in r.regex
+    assert r.name == "자동 (공격 · 근접 · 육척봉 · 저항)" and r.search_text.startswith('"')
+    en = auto_rule("en", {"spell", "projectile"}, [], ["화염", "냉기"])
+    assert en.regex == "movem|fire res|cold res|all ele|um life|spell|ile skills"
+    # "Spear, Bow, Crossbow" 는 Bow 를 Crossbow 안에서 잘못 세지 않는다
+    assert build_profile([{"tags": ["attack"], "weapon": "Crossbow"}, {"tags": ["attack"], "weapon": "Spear, Bow, Crossbow"}])[1] == ["Crossbow"]
+
+
+def test_build_rule_beats_class_rule():
+    from poe2_overlay.regex import RegexBook, RegexRule
+    book = RegexBook([RegexRule("a", "Twister", (), (), "x"), RegexRule("b", "", ("헌트리스",), (), "y")], set())
+    assert book.for_build("트위스터 Twister 01", "액트 1").name == "a"
+    assert book.for_build("", "액트 1") is None and book.for_class("헌트리스", "액트 1").name == "b"
+    assert book.select("", "헌트리스", "액트 1").name == "b"
