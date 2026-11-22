@@ -44,6 +44,7 @@
 | Card | The current step: area, what to do, ◆ progress (obelisks 2/3 …), ⚔/✓ boss, 🎁 rewards here, 🧭 layout tip |
 | 💎 | Next gem for your level (if a build is linked) |
 | Below | The next step and the areas after it |
+| 🛡 | Gear registration progress (`🛡 Gear registered 7/9 · left: Gloves`) or low resistances (`🛡 Low res Fire 51`) — only for characters with registered gear |
 | 🏆 | Permanent rewards n/15 · quest passives n/24 · number of rewards left in this act (names under 🏆 / `Ctrl+Alt+R`) |
 
 Hover the panel for the top-right icons: `◀ ▶` step, `🏆` rewards & splits, `💎` gem card, `⚙` full menu.
@@ -57,6 +58,7 @@ Hover the panel for the top-right icons: `◀ ▶` step, `🏆` rewards & splits
   - A town only counts when **the very next step is that town** — quick restock visits are ignored.
   - A step with a boss **does not advance on a town visit until the boss is dead**.
   - Going somewhere off the guide order shows `off the guide route` on the 📍 line; it continues once you are back on track.
+  - An area of an act the guide does not have yet (1.0's acts 5–6 etc.) shows `Act 5 area — not in the guide yet` and your step stays put.
 - If it gets it wrong, fix it with `Ctrl+Alt+→ / ←` (or `◀ ▶`).
 
 ### Guide files
@@ -135,12 +137,28 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 - The card closes with **✕**, when you copy another item, or after a minute. Right-click menu → **💰 Show the last price check again**.
 - With the English client on the Kakao server, names are translated to Korean for the search.
 
+### 🛡 Gear check
+
+- Registered worn gear + permanent rewards − the campaign resistance penalty (act 2 −10% … endgame −60%) gives your elemental resistances, life and defences. You never type resistances in.
+- 🛡 at the panel's top right or Right-click → `🛡 Gear check`. It opens once per act on your first town visit.
+- **Panel line**: until every slot is registered it shows `🛡 Gear registered 7/9 · left: Gloves · Ring 2`; after that, only when a resistance is below 75%: `🛡 Low res Fire 51 · Lightning 38`.
+  - It turns a stronger colour when a boss is near, and the one-line boss panel also gets the low resistances.
+  - Turn it off with Right-click → **Show low resistances on the panel**.
+- Each time you register gear the card lists the slots left; once all are in, it says `resistance totals are complete`.
+- 1.0's new acts (5–6) are marked `(guess)`: their resistance penalty has not been checked against the character sheet yet.
+
 ## 8. Gem guide
 
 ![Gem card](images/gem_card_en.png)
 
 - Reads the in-game **Build Planner** (`Documents\My Games\Path of Exile 2\BuildPlanner\*.build`). Link a build to your character in game and it follows automatically, or pick one with Right-click → **Build (gem guide)**.
-- If the build is split into act files (`Name 1. Act 1-2`, `Name 2. Act 3` …), the file for your current act is used.
+- If the build is split into act files (`Name 01. Act 1-2`, `Name 02. Act 3` …), the file for your current act is used.
+- **Add downloaded build zips**: when a zip from a build site's **Download Build File** (Mobalytics etc.) lands in your Downloads folder, a `📦 Downloaded build` card appears. Click `📦 Add to Build Planner`, or Right-click → Build (gem guide) → **📦 Add a downloaded build zip…** and pick the file.
+  - Give the build a name and its stages are ordered acts → interludes → endgame and numbered (`Name 01. Act 1`, `… 06. Early Endgame`), so they group in order in the game's Build Planner list too.
+  - If the name already exists, choose **Add after it** (a levelling zip + an endgame zip as one build) or **Replace**. Replaced files are not deleted but moved to a `BuildPlanner 새기다 백업` folder.
+  - When it is done, click **💎 Use for (character)'s gem guide** on the card, or link it to your character in the game's Build Planner. Turn the card off with **Notify on downloaded build zips** in the right-click menu.
+- **Game version**: the game version a build was made for (e.g. `0.5.5`) is shown in the build menu and the 💎 card header. After a big patch (1.0 etc.) the passive tree changes, so grab the author's updated build.
+  - The current game version comes from the patch number the game logs when it starts. If a build is a major version behind (a 0.5.5 build on 1.0), the build menu shows `⚠ old version` and the 💎 card gets a warning line.
 - The panel shows the next gem; `Ctrl+Alt+G` (💎) shows every skill with its supports.
 - When a new gem becomes usable: `💎 Lv 7 — Flash Grenade can be equipped`.
 
@@ -186,21 +204,32 @@ For characters that finished the campaign, the last guide step is replaced by:
 
 ## 13. Hotkeys and menu
 
-| Hotkey | Action |
-|---|---|
-| `Ctrl+Alt+→` / `Ctrl+Alt+←` | Next / previous step |
-| `Ctrl+Alt+R` | Rewards, splits and pinnacle bosses |
-| `Ctrl+Alt+G` | Gem card |
-| `Ctrl+Alt+X` | Expand the one-line boss panel (`Ctrl+Alt+F8` if another program uses it) |
-| `Ctrl+Alt+C` | Copy vendor regex |
-| `Ctrl+Alt+E` | Save the last copied item as equipped |
-| `Ctrl+C` → `Ctrl+V` within 2 s | Price check |
-| `Ctrl+Alt+T` | Click-through on/off |
-| `Ctrl+Alt+H` | Hide / show |
-| `Ctrl+Alt+A` | Auto-hide when the game is not focused |
-| `Ctrl+Alt+↑` / `Ctrl+Alt+↓` | Opacity |
+| Hotkey | Action | If another program uses it |
+|---|---|---|
+| `Ctrl+Alt+→` / `Ctrl+Alt+←` | Next / previous step | |
+| `Ctrl+Alt+R` | Rewards, splits and pinnacle bosses | `Ctrl+Alt+B` → `Ctrl+Alt+J` → `Ctrl+Alt+F9` |
+| `Ctrl+Alt+G` | Gem card | |
+| `Ctrl+Alt+X` | Expand the one-line boss panel | `Ctrl+Alt+F8` |
+| `Ctrl+Alt+C` | Copy vendor regex | `Ctrl+Alt+Q` → `Ctrl+Alt+F10` |
+| `Ctrl+Alt+E` | Save the last copied item as equipped | |
+| `Ctrl+C` on gear | Item compare (twice on the same item saves it as equipped) | |
+| `Ctrl+C` → `Ctrl+V` within 2 s | Price check | `Ctrl+B` → `Ctrl+G` |
+| `Ctrl+Alt+T` | Click-through on/off | |
+| `Ctrl+Alt+H` | Hide / show | |
+| `Ctrl+Alt+A` | Auto-hide when the game is not focused | |
+| `Ctrl+Alt+↑` / `Ctrl+Alt+↓` | Opacity | |
 
-The right-click menu (or ⚙) also has character, mode and build selection, compact boss mode, Tab hint, zone tips, regex auto-copy, PB comparison, reset position, guide and log file selection, language and quit.
+The key actually in use is shown next to each item in the right-click menu. The price key can be changed with `price_key` in `settings.json`.
+
+Features without a hotkey:
+
+| Feature | Where |
+|---|---|
+| 🛡 Gear check | 🛡 icon at the panel's top right, Right-click → `🛡 Gear check` (opens once per act on your first town visit) |
+| 📦 Add a downloaded build zip | The card that appears when a build zip lands in Downloads, Right-click → Build (gem guide) → `📦 Add a downloaded build zip…` |
+| 💰 Show the last price check again | Right-click → `💰 Show the last price check again` |
+
+The right-click menu (or ⚙) also has character, mode and build selection, compact boss mode, Tab hint, zone tips, low resistances on the panel, build zip notifications, regex auto-copy, PB comparison, reset position, guide and log file selection, language and quit.
 
 ## 14. Files
 

@@ -1,4 +1,4 @@
-from poe2_overlay.gearcheck import check, res_penalty
+from poe2_overlay.gearcheck import SLOTS, check, res_penalty
 from poe2_overlay.items import MAIN, OFF
 from test_items import BOOTS_EQUIPPED_KO, RING
 
@@ -49,3 +49,18 @@ def test_silhouette_icons_render(tmp_path):
     g = check({MAIN: BOW}, [], 41, "액트 4")
     _, body, _, _ = card(g, "액트 4", icons=lambda k, m: icon_png(tmp_path, k, m))
     assert body.count("<img ") == 9  # 보조 손은 양손 활이라 필요 없음(–)
+
+
+def test_penalty_guess_and_panel_line():
+    from poe2_overlay.gearcheck import card, compact_warn, panel_line, penalty_guess
+    assert penalty_guess("액트 5") and not penalty_guess("액트 4") and not penalty_guess("막간 2")
+    assert res_penalty("액트 5") == -40  # 1.0 새 액트: 공식으로 추정 (카드에 '추정')
+    g = check({MAIN: BOW}, [], 60, "액트 5")
+    assert "(추정)" in card(g, "액트 5")[0]
+    line = panel_line(g)  # 1/9 칸만 등록: 저항 합계가 일부라 등록 진행만 (칸이 많으면 이름은 생략)
+    assert "1/9" in line and "저항 부족" not in line and "남은 칸" not in line
+    assert compact_warn(g) == ""  # 미등록 칸이 있으면 보스 앞 경고도 하지 않는다
+    full = {k: RING for k, _ in SLOTS if k not in (MAIN, OFF)} | {MAIN: BOW}
+    g = check(full, [], 60, "액트 2")
+    line = panel_line(g)
+    assert "저항 부족" in line and "등록" not in line and "⚠" in compact_warn(g)

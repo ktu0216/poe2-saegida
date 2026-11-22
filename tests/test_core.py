@@ -316,3 +316,19 @@ def test_relog_guess_keeps_hardcore_character_as_candidate():
     t.league, t.relog, t.confirmed = "Forbidden Rites", True, False
     t.pending = [AreaEntered("2026/10/18 22:55:51", "1", "G2_town", 32)]
     assert t._guess().name == "hc"
+
+
+def test_area_of_act_missing_from_guide_keeps_progress():
+    # 1.0 의 액트 5 처럼 가이드에 없는 액트: 진행 단계는 그대로, '가이드에 없는 액트 5 지역'으로
+    t = Tracker(GUIDE)
+    t.feed(LoginConnect("t", "1"))
+    t.feed(area("G1_1", pid="1"))
+    t.feed(LevelUp("t", "1", "alice", "소서리스", 2))
+    t.feed(area("G1_2", pid="1"))
+    before = t.snapshot().step.index
+    assert t.snapshot().new_act == ""
+    t.feed(area("G5_1", 60, pid="1"))
+    s = t.snapshot()
+    assert s.new_act == "액트 5" and s.step.index == before
+    t.feed(area("MapForest", 70, pid="1"))
+    assert t.snapshot().new_act == ""

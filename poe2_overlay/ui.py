@@ -67,12 +67,17 @@ def _split_table(tv: TimerView) -> str:
 
 
 
-def _gem_card(gems, names) -> tuple[str, str]:
-    """빌드 플래너 기준 (머리글, 본문): 스킬 아래 보조 젬 들여쓰기, 다음 레벨 젬. (미가공 젬은 Ctrl+C 도우미)"""
+def _gem_card(gems, names, game_ver: str = "") -> tuple[str, str]:
+    """빌드 플래너 기준 (머리글, 본문): 스킬 아래 보조 젬 들여쓰기, 다음 레벨 젬. (미가공 젬은 Ctrl+C 도우미)
+    game_ver: 로그로 안 게임 버전 — 빌드가 큰 버전 앞이면(0.5.5 빌드 + 1.0 게임) 경고 한 줄."""
+    from .builds import outdated
     b = gems.build
     head = (f'💎 {html.escape(b.label)} <span style="color:{DIM};font-weight:normal">'
-            f'· {html.escape(b.stage or "-")}</span>')
+            f'· {html.escape(b.stage or "-")}{" · " + html.escape(b.version) if b.version else ""}</span>')
     out = []
+    if b.version and outdated(b.version, game_ver):
+        out.append(f'<div style="color:{WARN}">' + t("⚠ {bv} 빌드 · 지금 게임 {gv} — 패시브·젬이 맞지 않을 수 있습니다. 새 버전 빌드를 받으세요",
+                                                    bv=html.escape(b.version), gv=html.escape(game_ver)) + '</div>')
     for g in (g for g in gems.now if g.supports):  # 스킬 하나에 한 줄 (두 줄이면 카드가 화면 밖으로 길어진다)
         sup = " · ".join(html.escape(names(s)) for s in g.supports)
         out.append(f'<div style="margin-top:2px"><b style="color:{TEXT}">● {html.escape(names(g.id))}</b>'
@@ -340,7 +345,8 @@ class Overlay(QWidget):
                regex: Optional[RegexRule] = None, regex_key: str = "", flash: str = "",
                item_msg: str = "", gems=None, gem_names=None, gem_card: bool = False,
                item_color: str = ACCENT, endgame=None, price_msg: str = "", price_color: str = ACCENT,
-               price_tools: tuple = (), price_head: str = "", gear_card: Optional[tuple] = None) -> None:
+               price_tools: tuple = (), price_head: str = "", gear_card: Optional[tuple] = None,
+               build_card: Optional[tuple] = None, gear_line: str = "") -> None:
         rewards = rewards or []
         self._render_gems(gems, gem_names, hidden=gem_card)
         # 알림 창 카드: 순서 고정 (알림 → 아이템 비교 → 젬 → 정규식)
@@ -353,9 +359,11 @@ class Overlay(QWidget):
             cards.append((price_head or t("💰 시세"), price_msg, price_color, tuple(price_tools)))
         if gear_card:  # 🛡 장비 점검 (머리글, 본문, 색, 아이콘)
             cards.append(gear_card)
+        if build_card:  # 📦 받은 빌드 zip 등록 (머리글, 본문, 색, 아이콘)
+            cards.append(build_card)
         if gem_card:  # Ctrl+Alt+G
             if gems is not None:
-                head, body = _gem_card(gems, gem_names)
+                head, body = _gem_card(gems, gem_names, self.settings.get("game_version", ""))
                 cards.append((head, body, ACCENT))
             else:
                 cards.append((t("💎 젬"), f'<span style="color:{WARN}">{t("이 캐릭터에 빌드가 지정되지 않았습니다")}</span>'
@@ -427,7 +435,9 @@ class Overlay(QWidget):
             # 한 줄에 들어가게 짧게: 레벨 차이 "(−6)" 는 빼고 색(주황 = 지역이 3 이상 높음)과 경험치 적정 범위로
             loc_html += f' · <span style="color:{color}">Lv {c.area_level}</span>'
             loc_html += " · " + _xp_badge(c.level, c.area_level)
-        if s.off_route and not is_town(c.zone) and endgame is None:  # 캠페인을 끝낸 캐릭터는 가이드 경로가 없다
+        if s.new_act and not is_town(c.zone):  # 새 패치(1.0 액트 5·6 등)로 생긴 지역: 진행은 그대로
+            loc_html += f' · <span style="color:{WARN}">{t("가이드에 없는 {act} 지역", act=html.escape(tact(s.new_act)))}</span>'
+        elif s.off_route and not is_town(c.zone) and endgame is None:  # 캠페인을 끝낸 캐릭터는 가이드 경로가 없다
             loc_html += f' · <span style="color:{WARN}">{t("가이드 경로 밖")}</span>'
         self.loc_lbl.setText(loc_html)
 
@@ -477,7 +487,7 @@ class Overlay(QWidget):
                             + " → ".join(html.escape(x.area) for x in rest) + "</div>")
         self.next_lbl.setText("".join(rows))
 
-        foot = []
+        foot = [gear_line] if gear_line else []  # 🛡 모자란 저항 (하드코어: 늘 보이게)
         if rewards:
             done = sum(r.done for r in rewards)
             line = (t("🏆 영구 보상 {v}", v=f'<b style="color:{TEXT}">{done}/{len(rewards)}</b>')
@@ -729,19 +739,35 @@ class Toast(QWidget):
                 w = self.lay.takeAt(0).widget()
                 if w:
                     w.deleteLater()
-            total = 0
-            for head, body, color, *tools in cards:
-                card = self._card(head, body, color, tools[0] if tools else ())
-                cl = card.layout()
-                cl.activate()  # 카드 안 줄바꿈 글자 높이를 폭 기준으로 계산
-                h = cl.totalHeightForWidth(self.width()) if cl.hasHeightForWidth() else card.sizeHint().height()
-                card.setFixedHeight(h)
+            built = [self._sized(head, body, color, tools[0] if tools else ()) for head, body, color, *tools in cards]
+            # 카드가 여럿이면 화면 아래로 길어진다 → 화면 높이의 절반을 넘으면 아래 카드부터 머리글만 (✕ 로 닫으면 다시 펼쳐짐)
+            scr = self.screen()
+            cap = int(scr.availableGeometry().height() * 0.5) if scr else 10 ** 6
+            gap = self.lay.spacing()
+            total = lambda: sum(h for _, h in built) + gap * max(0, len(built) - 1)
+            for i in range(len(built) - 1, 0, -1):
+                if total() <= cap:
+                    break
+                head, _, color, *tools = cards[i]
+                if head:
+                    built[i][0].deleteLater()
+                    built[i] = self._sized(head + f' <span style="color:{DIM};font-weight:normal">…</span>', "", color,
+                                           tools[0] if tools else ())
+            for card, h in built:
                 self.lay.addWidget(card)
                 card.show()  # 이미 떠 있는 창에 새로 넣은 카드는 직접 보이게 해야 한다
-                total += h
             if cards:
-                self.setFixedHeight(total + self.lay.spacing() * (len(cards) - 1))
+                self.setFixedHeight(total())
         self.setVisible(bool(cards) and parent_visible)
+
+    def _sized(self, head: str, body, color: str, tools: tuple = ()) -> tuple[QFrame, int]:
+        """카드 + 폭 기준 높이 (줄바꿈 글자 높이를 계산해 고정)."""
+        card = self._card(head, body, color, tools)
+        cl = card.layout()
+        cl.activate()
+        h = cl.totalHeightForWidth(self.width()) if cl.hasHeightForWidth() else card.sizeHint().height()
+        card.setFixedHeight(h)
+        return card, h
 
     def _card(self, head: str, body: str, color: str, tools: tuple = ()) -> QFrame:
         """tools: 머리글 오른쪽 아이콘 [(아이콘, 링크, 설명)] — 메인 패널 오른쪽 위 아이콘과 같은 모양 (시세: ↗ 거래소, ✕ 닫기)."""

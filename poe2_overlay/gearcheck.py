@@ -37,6 +37,15 @@ def res_penalty(act: str, area_level: int = 0) -> int:
     return -10 * (int(m[0]) - 1) if m else 0
 
 
+KNOWN_ACTS = 4  # 저항 감소를 캐릭터 창으로 확인한 액트 (0.5 캠페인). 그 뒤 액트(1.0 의 5·6)는 공식으로 추정
+
+
+def penalty_guess(act: str) -> bool:
+    """이 액트의 저항 감소가 추정값인지 (아직 캐릭터 창으로 확인하지 못한 새 액트)."""
+    m = re.match(r"액트 (\d+)", act)
+    return bool(m) and int(m[1]) > KNOWN_ACTS
+
+
 @dataclass
 class GearCheck:
     states: list[tuple[str, str, str, str]] = field(default_factory=list)  # (칸, 아이콘, ok/miss/none, 아이템 이름)
@@ -180,8 +189,11 @@ def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
     from .i18n import act as tact, t
     esc = html.escape
     dim = lambda s: f'<span style="color:#9a9284">{s}</span>'
+    pen = t("저항 {n}%", n=g.penalty) if g.penalty else t("저항 감소 없음")
+    if penalty_guess(act):
+        pen += " " + t("(추정)")
     head = (f'{t("🛡 장비 점검")} <span style="color:#9a9284;font-weight:normal">'
-            f'· {esc(tact(act))} · {t("저항 {n}%", n=g.penalty) if g.penalty else t("저항 감소 없음")}</span>')
+            f'· {esc(tact(act))} · {pen}</span>')
     cells = []
     for key, icon, st, name in g.states:
         tip = esc(t(SLOT_NAME.get(key, key)) + (f": {name}" if name else ""), quote=True)
@@ -219,3 +231,27 @@ def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
                      + (f" · DPS {dps:.0f}" if dps else "") + "</span>")
     color = "#8fd18b" if g.ok and not g.weapon else ("#9a9284" if g.missing else "#e8b04a")
     return head, "<br>".join(lines), color, (("✕", "x:gear", t("닫기")),)
+
+
+def panel_line(g: GearCheck, soon: bool = False) -> str:
+    """패널에 항상 보이는 한 줄 (html). 다 등록했으면 모자란 원소 저항, 아직이면 남은 등록 칸 (합계가 일부라 저항은 빼고).
+    다 괜찮으면 "". soon: 곧 보스 — 더 눈에 띄게."""
+    from .i18n import t
+    if g.missing:
+        need = sum(1 for _, _, st, _ in g.states if st != "none")
+        names = " · ".join(t(m) for m in g.missing)
+        return ('<span style="color:#9a9284">' + t("🛡 장비 등록 {done}/{need}", done=need - len(g.missing), need=need)
+                + (" · " + t("남은 칸: {slots}", slots=names) if len(g.missing) <= 4 else "") + "</span>")
+    low = [(e, g.res[e]) for e in ELEMENTS if g.res.get(e, 0) < RES_CAP]
+    if not low:
+        return ""
+    color = "#ff5a3c" if soon else "#ff8a65"
+    return (f'<span style="color:{color}">' + t("🛡 저항 부족") + " "
+            + " · ".join(f"{t(e)} <b>{v}</b>" for e, v in low) + "</span>")
+
+
+def compact_warn(g: GearCheck) -> str:
+    """보스전 한 줄 패널에 붙이는 짧은 경고: 모자란 원소 저항만 (예: " · 번개 38⚠")."""
+    from .i18n import t
+    low = [f"{t(e)} {g.res[e]}⚠" for e in ELEMENTS if g.res.get(e, 0) < RES_CAP]
+    return f' <span style="color:#ff5a3c">· {" ".join(low)}</span>' if low and not g.missing else ""

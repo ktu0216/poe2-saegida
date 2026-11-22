@@ -26,17 +26,23 @@ FAMILY_KEY_LEN = 14  # 파일 이름이 잘려 저장되므로 앞부분으로 �
 _NUMBERED = re.compile(r"^(?P<family>.+?) (?P<n>\d+)\. (?P<stage>.+)$")
 _STAGE_KO = {"엔드 초기": "Early Endgame", "엔드 풀라이프": "Early Endgame", "엔드 로우라이프": "Late Endgame", "엔드 중기": "Mid Endgame", "엔드 후기": "Late Endgame",
              "엔드 최종": "Uber Endgame", "엔드 치명": "Crit", "엔드 탱커": "Endgame Tankier",
-             "엔드": "Endgame", "막간": "Interludes", "액트 올인원": "All-In-One", "액트 4 이후": "Act 4 to Endgame"}
+             "엔드": "Endgame", "막간": "Interludes", "액트 올인원": "All-In-One", "액트 4 이후": "Act 4 to Endgame",
+             "엔드 고투자": "Uber Endgame", "엔드 최상급": "Uber Endgame", "엔드 비치명": "Endgame Non-Crit"}
 
 
 def _numbered_stage(text: str) -> str:
     """'Lv 1-42' → 'LvL 1~42', '액트 1' → 'Act 1', '엔드 초기' → 'Early Endgame'. 모르면 그대로."""
     t = re.sub(r"\s*\([^)]*\)$", "", text.strip())  # 끝의 (메모)는 구간 판단에서 뺀다: "액트 1-2 (전직 전)"
-    if m := re.fullmatch(r"[Ll]v\.? ?(\d+) ?[-~] ?(\d+)", t):
-        return f"LvL {m[1]}~{m[2]}"
+    if m := re.fullmatch(r"[Ll]v\.? ?(\d+) ?(?:[-~] ?(\d+))?(\+)?", t):  # "Lv 29-58+", "Lv 60+" 는 끝까지
+        if m[2] or m[3]:
+            return f"LvL {m[1]}~{100 if m[3] else m[2]}"
+    if m := re.fullmatch(r"액트 (\d+) 이후", t):
+        return f"Act {m[1]} to Endgame"
     if m := re.fullmatch(r"액트 (\d+(?: ?[-~] ?\d+)?)(?: [Ll]v\.? ?(\d+) ?(?:[-~] ?(\d+)|\+))?", t):
         act = "Act " + m[1].replace("-", " & ").replace("~", " & ")
         return f"{act} (LvL {m[2]}~{m[3] or 100})" if m[2] else act  # "액트 2 Lv 22+" → 액트 2 중 22레벨부터
+    if t not in _STAGE_KO and t.startswith("엔드 "):  # 모르는 엔드게임 변형도 엔드게임 구간으로
+        return f"Endgame {t[3:]}"
     return _STAGE_KO.get(t, t)
 
 
@@ -57,6 +63,7 @@ class BuildFile:
     family: str
     gems: list[Gem]
     label: str = ""  # 화면 표시용 묶음 이름 (잘리지 않은 뒷부분)
+    version: str = ""  # 빌드가 맞춘 게임 버전 ("0.5.5"): 원래 이름의 [0.5.5] 또는 등록 때 적어 둔 것
 
     @property
     def acts(self) -> set[str]:
@@ -93,7 +100,7 @@ class BuildFile:
         for i, k in enumerate(("early", "budget", "mid", "late", "crit", "uber")):
             if s.startswith(k):
                 return i
-        return 0 if s.startswith(("act", "interlude", "lvl")) else 9
+        return 0 if s.startswith(("act", "interlude", "lvl")) or s == "endgame" else 9  # 그냥 'Endgame' 은 기본 엔드게임
 
 
 def load_build(path: Path) -> Optional[BuildFile]:
@@ -128,7 +135,11 @@ def _gems(d: dict) -> list[Gem]:
 def scan(folder: Path) -> list[BuildFile]:
     if not folder.is_dir():
         return []
-    return [b for p in sorted(folder.glob("*.build")) if (b := load_build(p))]
+    out = [b for p in sorted(folder.glob("*.build")) if (b := load_build(p))]
+    meta = load_meta(folder)
+    for b in out:
+        b.version = (meta.get(b.family) or {}).get("version") or version_of(b.name)
+    return out
 
 
 def families(builds: list[BuildFile]) -> dict[str, list[BuildFile]]:
@@ -152,7 +163,8 @@ def family_of(builds: list[BuildFile], build_name: str) -> Optional[str]:
 
 # 레벨업 줄의 직업 이름 → .build 의 ascendancy 앞부분 (전직 이름은 tracker.ASCENDANCY_KO 로 되짚는다)
 CLASS_IDS = {"워리어": "Warrior", "머서너리": "Mercenary", "레인저": "Ranger", "헌트리스": "Huntress",
-             "위치": "Witch", "소서리스": "Sorceress", "몽크": "Monk", "드루이드": "Druid"}
+             "위치": "Witch", "소서리스": "Sorceress", "몽크": "Monk", "드루이드": "Druid",
+             "듀얼리스트": "Duelist", "쉐도우": "Shadow"}  # 1.0 새 직업 (빌드 파일 직업 ID 는 출시 후 확인)
 
 
 def family_for_class(builds: list[BuildFile], cls: str) -> Optional[str]:
@@ -188,6 +200,240 @@ def pick_stage(files: list[BuildFile], act: str, level: int,
     if by_lvl:
         return by_lvl[0]
     return files[0] if len(files) == 1 else sorted(files, key=lambda b: (b.levels or (0, 0))[0])[0]
+
+
+# ---------------------------------------------------------------- 받은 빌드 zip 정리·등록
+# 빌드 사이트(Mobalytics 등)의 "Download Build File" 은 구간마다 .build 하나씩 든 zip 을 준다.
+# 파일 안 이름은 "<구간> - <빌드 제목>" 을 40자에서 자른 것 ("Act 4 - Hollow Form Temp Swap - [0.5.5] ").
+# 이것을 "<빌드 이름> 01. 액트 1" 처럼 구간 순서대로 번호를 붙여 빌드 플래너 폴더에 넣는다 (게임 목록에서 모이게).
+META_FILE = "saegida_builds.json"  # 빌드 플래너 폴더에 두는 묶음 정보 (게임 버전 등, 게임은 .build 만 읽는다)
+BACKUP_DIR = "BuildPlanner 새기다 백업"  # 같은 이름 묶음을 다시 등록할 때 옛 파일을 옮겨 두는 곳 (빌드 플래너 옆, 지우지 않는다)
+_VERSION = re.compile(r"\[(?:POE ?2 )?(\d+\.\d+(?:\.\d+)?[a-z]?)\]|^(\d+\.\d+(?:\.\d+)?[a-z]?)\s", re.IGNORECASE)
+_ACT_LEVEL = {1: 1, 2: 15, 3: 29, 4: 42, 5: 55, 6: 62}  # 액트 시작 레벨 (구간 이름이 액트·레벨로 섞여 있을 때 순서)
+
+
+@dataclass
+class ImportItem:
+    data: dict  # .build JSON
+    variant: str  # 원래 구간 이름 ("Act 4 - Hollow Form Temp Swap")
+    label: str = ""  # 한국어 구간 ("액트 4")
+    key: tuple = ()  # 정렬 순서
+    name: str = ""  # 새 이름 ("낙뢰 몽크 04. 액트 4")
+
+
+@dataclass
+class ImportPlan:
+    title: str  # 빌드 제목 (zip 이름 등)
+    version: str  # "0.5.5", 모르면 ""
+    items: list[ImportItem]
+    family: str = ""
+
+    @property
+    def names(self) -> list[str]:
+        return [i.name for i in self.items]
+
+
+_PATCH = re.compile(r"Web root: \S*/patch/(\d+(?:\.\d+)+)/")
+
+
+def patch_version(line: str) -> str:
+    """게임 로그의 패치 서버 주소 → 게임 버전. 'Web root: …/patch/0.5.5.4.2/' → '0.5.5'.
+    0.5.5 전까지는 앞자리가 4 였다 ('4.5.4.11' = 0.5.4, '4.1.0.10.2' = 0.1.0) → 0 으로 읽는다."""
+    m = _PATCH.search(line)
+    if not m:
+        return ""
+    parts = m[1].split(".")[:3]
+    if parts[0] == "4" and len(parts) == 3:
+        parts[0] = "0"
+    return ".".join(parts)
+
+
+def outdated(build_ver: str, game_ver: str) -> bool:
+    """빌드가 맞춘 게임 버전이 지금 게임보다 큰 단계(0.5 → 1.0 등, 앞 두 자리) 앞이면 True. 모르면 False."""
+    def key(v: str):
+        nums = re.findall(r"\d+", v)[:2]
+        return tuple(int(n) for n in nums) if len(nums) == 2 else None
+    b, g = key(build_ver), key(game_ver)
+    return bool(b and g and b < g)
+
+
+def version_of(*texts: str) -> str:
+    for s in texts:
+        if m := _VERSION.search(s or ""):
+            return m[1] or m[2]
+    return ""
+
+
+def _variant(name: str, title: str) -> str:
+    """'<구간> - <제목>'(40자에서 잘림) → 구간. 제목을 모르면 ' - [' 앞까지."""
+    name = name.strip()
+    tail = " - " + title if title else ""
+    for i in range(1, len(name)):
+        if tail and tail.startswith(name[i:].rstrip()) and len(name[i:].rstrip()) >= 3:
+            return name[:i].strip()
+    if (j := name.find(" - [")) > 0:
+        return name[:j].strip()
+    return name
+
+
+def stage_label(variant: str) -> tuple[tuple, str]:
+    """원래 구간 이름 → (정렬 순서, 한국어 구간 이름). 한국어 이름은 _numbered_stage 가 다시 읽을 수 있는 말로."""
+    s = variant.strip()
+    low = s.lower()
+    if m := re.match(r"^act (\d+)(?: ?(?:&|-|~|to) ?(\d+))?", low):
+        a, b = int(m[1]), int(m[2]) if m[2] else None
+        label = f"액트 {a}-{b}" if b else f"액트 {a}"
+        if "to endgame" in low or "+" in low[m.end():m.end() + 2]:
+            label = f"액트 {a} 이후"
+        if "pre-ascend" in low or "pre ascend" in low:
+            label += " (전직 전)"
+        return (0, _ACT_LEVEL.get(a, a * 10), 0), label
+    if m := re.match(r"^(?:level|lvl|lv)\.? ?(\d+) ?(?:[-~] ?(\d+))?(\+)?", low):
+        if m[2] or m[3]:
+            return (0, int(m[1]), 1), f"Lv {m[1]}" + (f"-{m[2]}" if m[2] else "") + ("+" if m[3] else "")
+    if low.startswith("interlude"):
+        return (1, 0, 0), "막간"
+    if any(k in low for k in ("endgame", "end game", "midgame", "crit", "investment", "mirror", "early", "mid",
+                              "late", "uber", "tank")):
+        note = ""
+        if "chaos inoculation" in low or re.search(r"\bci\b", low):
+            note = " (CI)"
+        elif "budget" in low:
+            note = " (저예산)"
+        for i, (keys, ko) in enumerate((
+                (("early",), "엔드 초기"), (("mid",), "엔드 중기"), (("late",), "엔드 후기"),
+                (("non-crit", "non crit"), "엔드 비치명"), (("crit",), "엔드 치명"), (("tank",), "엔드 탱커"),
+                (("high investment", "expensive", "uber"), "엔드 고투자"), (("mirror",), "엔드 최상급"))):
+            if any(k in low for k in keys):
+                return (2, i, 0), ko + note
+        return (2, -1 if not note else 2, 0), "엔드" + note
+    return (3, 0, 0), s[:24]
+
+
+def suggest_family(title: str) -> str:
+    """빌드 제목 → 묶음 이름 후보: 버전·'League Starter…' 같은 꼬리를 뗀다."""
+    t = _VERSION.sub("", title).strip(" -")
+    t = re.split(r"\s+-\s+|\s*\((?:level|lvl)[^)]*\)", t, maxsplit=1, flags=re.IGNORECASE)[0]
+    t = re.sub(r"\s*(league ?starter|leveling guide|levelling|leveling|starter)\b.*$", "", t, flags=re.IGNORECASE)
+    return t.strip(" -") or title.strip()
+
+
+def read_bundle(path: Path) -> ImportPlan:
+    """zip(구간별 .build) 또는 .build 하나 → 등록 계획 (이름은 아직 없음)."""
+    import zipfile
+    raw: list[tuple[str, bytes]] = []
+    if path.suffix.lower() == ".zip":
+        with zipfile.ZipFile(path) as z:
+            raw = [(n, z.read(n)) for n in z.namelist() if n.lower().endswith(".build")]
+    else:
+        raw = [(path.name, path.read_bytes())]
+    title = path.stem
+    items = []
+    for fname, b in raw:
+        try:
+            d = json.loads(b.decode("utf-8-sig"))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if not isinstance(d, dict) or "skills" not in d:
+            continue
+        name = d.get("name") or Path(fname).stem
+        var = _variant(name, title if path.suffix.lower() == ".zip" else "")
+        key, label = stage_label(var)
+        items.append(ImportItem(d, var, label, key))
+    items.sort(key=lambda i: (i.key, i.variant))
+    return ImportPlan(title, version_of(title, *(i.data.get("name", "") for i in items)), items)
+
+
+_LABEL_EN = (("액트 ", "Act "), (" 이후", " to Endgame"), (" (전직 전)", " (Pre-Ascend)"), ("막간", "Interludes"),
+             ("엔드 초기", "Early Endgame"), ("엔드 중기", "Mid Endgame"), ("엔드 후기", "Late Endgame"),
+             ("엔드 비치명", "Endgame Non-Crit"), ("엔드 치명", "Crit Endgame"), ("엔드 탱커", "Endgame Tankier"),
+             ("엔드 고투자", "Uber Endgame"), ("엔드 최상급", "Uber Endgame Mirror"), ("(저예산)", "(Budget)"),
+             ("엔드", "Endgame"))
+
+
+def name_plan(plan: ImportPlan, family: str, start: int = 1, lang: str = "ko") -> ImportPlan:
+    """구간 순서대로 '<묶음> 01. <구간>' (start: 이어 붙일 때 첫 번호). 같은 구간 이름이 겹치면 원래 구간 이름을 덧붙인다.
+    lang="en": 구간 이름을 영어로 ("Act 1", "Early Endgame") — 영어 이름도 구간 판단(_numbered_stage)에 그대로 맞는다."""
+    plan.family = family.strip()
+    seen: dict[str, int] = {}
+    for it in plan.items:
+        seen[it.label] = seen.get(it.label, 0) + 1
+    for n, it in enumerate(plan.items, start):
+        label = it.label if seen[it.label] == 1 or it.label == it.variant[:24] else f"{it.label} {it.variant[:16]}"
+        if lang == "en":
+            for ko, en in _LABEL_EN:
+                label = label.replace(ko, en)
+        it.name = f"{plan.family} {n:02d}. {label}"
+    return plan
+
+
+def family_files(folder: Path, family: str) -> list[Path]:
+    """폴더에 이미 있는 같은 묶음(번호 붙은 이름) 파일."""
+    out = []
+    for p in folder.glob("*.build"):
+        if (m := _NUMBERED.match(p.stem)) and m["family"].strip() == family:
+            out.append(p)
+    return sorted(out)
+
+
+def next_number(folder: Path, family: str) -> int:
+    """같은 묶음에 이어 붙일 때 첫 번호 (레벨링 zip + 엔드게임 zip 을 한 묶음으로)."""
+    nums = [int(m["n"]) for p in family_files(folder, family) if (m := _NUMBERED.match(p.stem))]
+    return max(nums) + 1 if nums else 1
+
+
+def apply_import(plan: ImportPlan, folder: Path, now: str, append: bool = False) -> tuple[list[Path], list[Path]]:
+    """빌드 플래너 폴더에 쓴다. append 가 아니면 같은 묶음의 옛 파일은 옆 폴더 BuildPlanner 새기다 백업/<now>/ 로
+    옮긴다 (지우지 않음). 반환: (새 파일, 옮긴 옛 파일)."""
+    old = [] if append else family_files(folder, plan.family)
+    moved = []
+    if old:
+        dest = folder.parent / BACKUP_DIR / now
+        dest.mkdir(parents=True, exist_ok=True)
+        for p in old:
+            target = dest / p.name
+            p.replace(target)
+            moved.append(target)
+    written = []
+    for it in plan.items:
+        d = dict(it.data)
+        d["name"] = it.name
+        out = folder / f"{_safe(it.name)}.build"
+        out.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        written.append(out)
+    meta = load_meta(folder)
+    prev = meta.get(plan.family, {}) if append else {}
+    meta[plan.family] = prev | {k: v for k, v in (("version", plan.version), ("title", plan.title),
+                                           ("author", plan.items[0].data.get("author", "") if plan.items else ""),
+                                           ("link", plan.items[0].data.get("link", "") if plan.items else ""),
+                                           ("imported", now)) if v}
+    save_meta(folder, meta)
+    return written, moved
+
+
+def _safe(name: str) -> str:
+    return re.sub(r'[\\/:*?"<>|]', "_", name)
+
+
+def load_meta(folder: Path) -> dict:
+    try:
+        d = json.loads((folder / META_FILE).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_meta(folder: Path, meta: dict) -> None:
+    (folder / META_FILE).write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def is_build_zip(path: Path) -> bool:
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as z:
+            return any(n.lower().endswith(".build") for n in z.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return False
 
 
 # ---------------------------------------------------------------- 젬 이름

@@ -191,9 +191,13 @@ class Snapshot:
     in_step_zone: bool = False  # 캐릭터가 현재 단계 지역(또는 그 하위 지역)에 있는지
     roam_flags: dict = field(default_factory=dict)  # 단계 밖 보스 지역(지난 액트 다시 가기 등)의 전투 상태
     roam_boss: str = ""
+    new_act: str = ""  # 가이드에 없는 액트의 지역 (1.0 의 액트 5·6 등) — 그 액트 이름, 아니면 ""
 
 
 class Tracker:
+    _acts_for = None  # 가이드의 액트 목록 캐시 (가이드를 바꾸면 다시)
+    _acts: frozenset = frozenset()
+
     def __init__(self, guide: Guide, characters: Optional[dict[str, Character]] = None,
                  current: Optional[str] = None, encounters: Optional[Encounters] = None):
         self.guide = guide
@@ -784,4 +788,14 @@ class Tracker:
             in_step_zone=c.zone == step.zone or bool(self._subzone(step.zone, c.zone)),
             roam_flags=dict(self._roam_flags) if self._roam_key == (c.name, c.zone) else {},
             roam_boss=self.encounters.boss_name(c.zone) if self._roam_key == (c.name, c.zone) else "",
+            new_act=self._new_act(c.zone),
         )
+
+    def _new_act(self, zone: str) -> str:
+        """가이드에 없는 액트의 지역이면 그 액트 (새 패치로 생긴 지역: 진행은 그대로 두고 '가이드에 없는 지역'으로)."""
+        act = zone_act(zone) if zone else ""
+        if not act or act == "엔드게임":
+            return ""
+        if self._acts_for is not self.guide:
+            self._acts, self._acts_for = {st.act for st in self.guide.steps}, self.guide
+        return act if act not in self._acts else ""

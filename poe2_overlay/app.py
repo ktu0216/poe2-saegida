@@ -14,7 +14,7 @@ from typing import Optional
 
 from PySide6.QtCore import QProcess, QTimer
 from PySide6.QtGui import QAction, QActionGroup
-from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMenu, QMessageBox, QSystemTrayIcon
 
 from . import __version__, config, endgame, export, gearcheck, i18n, pricecard, progress_code, updater
 from .i18n import t
@@ -22,7 +22,8 @@ from .guide import Guide, is_town
 from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import RegexBook
-from .builds import (GemNames, families, family_for_class, family_of, parse_uncut, pick_stage, plan, scan,
+from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
@@ -188,10 +189,22 @@ class Controller:
         self.price_msg, self.price_color = "", "#e0b862"
         self.price_tools: tuple = ()  # 시세 카드 머리글 오른쪽 아이콘 (↗ 거래소, ✕ 닫기)
         self.price_head = ""  # 시세 카드 머리글 (💰 시세 · 리그)
+        self._gear_cache: tuple = (None, None)  # (입력, GearCheck) — 패널의 저항 한 줄용
         self.gear_card: Optional[tuple] = None  # 🛡 장비 점검 카드 (머리글, 본문, 색, 아이콘)
         self._gear_clear = QTimer()
         self._gear_clear.setSingleShot(True)
         self._gear_clear.timeout.connect(self._clear_gear)
+        self.build_card: Optional[tuple] = None  # 📦 받은 빌드 zip 등록 카드
+        self._build_zip: Optional[Path] = None  # 그 카드의 zip
+        self._build_clear = QTimer()
+        self._build_clear.setSingleShot(True)
+        self._build_clear.timeout.connect(self._clear_build_card)
+        # 다운로드 폴더에 새로 생긴 빌드 zip 을 알아챈다 (시작할 때 있던 파일은 빼고)
+        self._dl_dir = Path.home() / "Downloads"
+        self._dl_seen: set[str] = {z.name for z in self._dl_zips()}
+        self._dl_timer = QTimer()
+        self._dl_timer.timeout.connect(self.check_downloads)
+        self._dl_timer.start(5000)
         self._price_busy = False
         self._price_result = None  # 작업 스레드 → tick 에서 화면에
         self._price_clear = QTimer()
@@ -295,9 +308,14 @@ class Controller:
                 elif self.tracker.provisional:
                     self.tracker.provisional.mode = saved.get("pending_mode", "")
             start = saved["offset"]
+        old_ver = self.settings.get("game_version")
         for ln in iter_lines(self.log_path, start, size):
-            if ev := parse_line(ln):
+            if "Web root: " in ln:
+                self._seen_patch(ln, save=False)
+            elif ev := parse_line(ln):
                 self.tracker.feed(ev)
+        if self.settings.get("game_version") != old_ver:
+            config.save_settings(self.settings)
         if migrate:  # 로그로 되살릴 수 없는 사용자 지정 값만 옮긴다
             for name, old in old_chars.items():
                 if c := self.tracker.chars.get(name):
@@ -403,6 +421,9 @@ class Controller:
         if self._ticks % 7 == 5 and self.reload_guide_if_changed():
             changed = True
         for ln in self.tail.read_new():
+            if "Web root: " in ln:  # 게임을 켤 때 패치 확인 줄 → 게임 버전 (옛 빌드 경고용)
+                self._seen_patch(ln)
+                continue
             if self.regex_book.vendor_spoke(ln):
                 self.copy_regex(auto=True)
             if ev := parse_line(ln):
@@ -411,6 +432,21 @@ class Controller:
         if changed:
             self.dirty = True
             self.refresh()
+
+    def _seen_patch(self, line: str, save: bool = True) -> None:
+        v = patch_version(line)
+        if v and v != self.settings.get("game_version"):
+            self.settings["game_version"] = v
+            if save:
+                config.save_settings(self.settings)
+                old = sorted({f.version for f in self.build_files if f.version and self.build_outdated(f.version)})
+                if old:  # 큰 패치(1.0 등)를 받은 직후 한 번
+                    self._set_update_msg(t("🆕 게임 {v} — 빌드 플래너의 {old} 빌드는 패시브·젬이 맞지 않을 수 있습니다 (💎 카드에 ⚠)",
+                                           v=v, old=" · ".join(old)), 20)
+
+    def build_outdated(self, version: str) -> bool:
+        """빌드가 지금 게임보다 큰 버전 앞(0.5.5 빌드 + 1.0 게임 등)인지."""
+        return outdated(version, self.settings.get("game_version", ""))
 
     def live_extra(self) -> float:
         """마지막 로그 이후 지금까지 흐른 시간 (게임 실행 중이고 자리 비움이 아닐 때만)."""
@@ -427,7 +463,8 @@ class Controller:
             self.overlay.show_mode_prompt(False)
             self.overlay.leave_compact()
             self.overlay.waiting = True
-            self.overlay.render(Snapshot(None, False, None, [], None, False, snap.total), self._notice_text(), [])
+            self.overlay.render(Snapshot(None, False, None, [], None, False, snap.total), self._notice_text(), [],
+                                build_card=self.build_card)  # 빌드는 게임을 켜기 전에 받는 경우가 많다
             return
         self.overlay.waiting = False
         c = snap.character
@@ -477,7 +514,15 @@ class Controller:
                             rule if in_town else None, HOTKEYS["copy_regex"], self.flash, self.item_msg + self.price_hint(),
                             gems, self.gem_names, self.show_gem_card, self.item_color, endgame=eg,
                             price_msg=self.price_msg, price_color=self.price_color, price_tools=self.price_tools,
-                            price_head=self.price_head, gear_card=self.gear_card)
+                            price_head=self.price_head, gear_card=self.gear_card, build_card=self.build_card,
+                            gear_line=self._gear_line(snap, bool(snap.flags.get("soon")) and snap.in_step_zone))
+
+    def _gear_line(self, snap, soon: bool = False) -> str:
+        """패널에 늘 보이는 장비 한 줄: 모자란 저항·남은 등록 칸 (장비를 하나라도 등록한 캐릭터만)."""
+        if not self.settings.get("gear_line", True):
+            return ""
+        g = self._gear_state(snap)
+        return gearcheck.panel_line(g, soon) if g else ""
 
     # ---------------------------------------------------------- 보스전 간단 모드
     def _boss_compact(self, snap) -> bool:
@@ -509,6 +554,8 @@ class Controller:
         lv = f'<span style="color:{"#ff8a65" if gap >= 3 else "#9a9284"}">{t(" · Lv {lv} · 지역 {area}", lv=c.level, area=c.area_level)}</span>'
         tab = (' <b style="color:#e8b04a">' + t("· Tab→미니맵") + '</b>' if time.monotonic() < self._tab_until else "")
         tab += f' <span style="color:#6f685c">{t("· 클릭: 펼치기 ({key})", key=HOTKEYS["expand"])}</span>'
+        if self.settings.get("gear_line", True) and (g := self._gear_state(snap)):
+            lv += gearcheck.compact_warn(g)  # 하드코어: 보스 앞에서 모자란 저항을 한 번 더
         self.overlay.render_compact(head + lv + tab)
         return True
 
@@ -860,6 +907,21 @@ class Controller:
         if href == "x:gear":  # 시세 카드가 없을 때도 닫혀야 한다 (아래 시세 확인보다 먼저, 2026-10-22)
             self._clear_gear()
             return
+        if href == "x:build":
+            self._clear_build_card()
+            return
+        if href == "b:import":
+            path, self._build_zip = self._build_zip, None
+            self._clear_build_card()
+            self.import_build(path)
+            return
+        if href.startswith("b:use:"):  # 등록한 빌드를 지금 캐릭터 젬 안내로 (새기다 설정만 — 게임 연결은 그대로)
+            self._clear_build_card()
+            self.set_char_build(href[6:])
+            if c := self.tracker.snapshot().character:
+                self._set_update_msg(t("💎 {name} — 젬 안내를 '{fam}' 빌드로 ({key} 젬 카드)", name=c.name, fam=href[6:],
+                                       key=HOTKEYS["gems"]), 8)
+            return
         q = self._price_query
         if q is None or self._price_busy:
             return
@@ -918,16 +980,33 @@ class Controller:
 
     def _toast_clickable(self) -> None:
         """알림 창은 평소 클릭 통과 — 시세·장비 점검 카드가 있는 동안만 누를 수 있게 (포커스는 뺏지 않음)."""
-        set_click_through(int(self.overlay.toast.winId()), not (self.price_msg or self.gear_card))
+        set_click_through(int(self.overlay.toast.winId()), not (self.price_msg or self.gear_card or self.build_card))
 
     # ---------------------------------------------------------- 🛡 장비 점검
+    @staticmethod
+    def _gear_act(snap) -> str:
+        """저항 감소를 계산할 액트: 가이드에 없는 새 액트 지역이면 그 액트, 아니면 가이드 단계의 액트."""
+        return snap.new_act or (snap.step.act if snap.step else "")
+
+    def _gear_state(self, snap) -> Optional[gearcheck.GearCheck]:
+        """지금 캐릭터의 장비 점검 결과 (장비·보상·레벨·액트가 바뀔 때만 다시 계산)."""
+        c = snap.character
+        if c is None or c.name in PLACEHOLDERS or not snap.step or not c.gear:
+            return None
+        act = self._gear_act(snap)
+        key = (c.name, tuple(sorted(c.gear.items())), len(c.rewards), c.level, act, c.area_level)
+        if self._gear_cache[0] != key:
+            self._gear_cache = (key, gearcheck.check(c.gear, c.rewards, c.level, act, c.area_level))
+        return self._gear_cache[1]
+
     def gear_check_card(self):
         snap = self.tracker.snapshot()
         c = snap.character
         if c is None or c.name in PLACEHOLDERS or not snap.step:
             return None
-        g = gearcheck.check(c.gear, c.rewards, c.level, snap.step.act, c.area_level)
-        return gearcheck.card(g, snap.step.act, "ko" if self.lang == "ko" else "en",
+        act = self._gear_act(snap)
+        g = self._gear_state(snap) or gearcheck.check(c.gear, c.rewards, c.level, act, c.area_level)
+        return gearcheck.card(g, act, "ko" if self.lang == "ko" else "en",
                               icons=lambda key, miss: gearcheck.icon_png(config.APP_DIR / "icons", key, miss))
 
     def toggle_gear_check(self) -> None:
@@ -942,6 +1021,116 @@ class Controller:
 
     def _clear_gear(self) -> None:
         self.gear_card = None
+        self._toast_clickable()
+        self.refresh()
+
+    # ---------------------------------------------------------- 📦 받은 빌드 zip 정리·등록
+    def _dl_zips(self) -> list[Path]:
+        try:
+            return list(self._dl_dir.glob("*.zip")) if self._dl_dir.is_dir() else []
+        except OSError:
+            return []
+
+    def check_downloads(self) -> None:
+        """다운로드 폴더에 새 zip 이 생기면, 빌드 파일(.build)이 든 zip 일 때 등록 카드를 띄운다."""
+        if not self.settings.get("build_zip_watch", True):
+            return
+        for z in self._dl_zips():
+            if z.name in self._dl_seen:
+                continue
+            self._dl_seen.add(z.name)
+            if is_build_zip(z):
+                self._show_build_card(z)
+            else:
+                try:  # 받는 중이라 아직 안 열리는 zip 은 다음 확인 때 다시
+                    if time.time() - z.stat().st_mtime < 10:
+                        self._dl_seen.discard(z.name)
+                except OSError:
+                    pass
+
+    def _show_build_card(self, z: Path) -> None:
+        try:
+            p = read_bundle(z)
+        except (OSError, ValueError):
+            return
+        if not p.items:
+            return
+        self._build_zip = z
+        ver = f" · {p.version}" if p.version else ""
+        body = (f"{html.escape(z.stem)}<br>"
+                + t("구간 {n}개{ver} — 빌드 플래너에 번호를 붙여 정리해 넣을까요?", n=len(p.items), ver=ver)
+                + f'<br><a href="b:import" style="color:#e8b04a">{t("📦 빌드 플래너에 등록")}</a>')
+        self.build_card = (t("📦 받은 빌드"), body, "#e8b04a", (("✕", "x:build", t("닫기")),))
+        self._build_clear.start(120000)
+        self._toast_clickable()
+        self.refresh()
+
+    def _clear_build_card(self) -> None:
+        self.build_card = None
+        self._toast_clickable()
+        self.refresh()
+
+    def import_build(self, path: Optional[Path] = None) -> None:
+        """받은 빌드 zip(또는 .build) → '<빌드 이름> 01. 액트 1' 처럼 구간 순서대로 이름을 붙여 빌드 플래너 폴더에."""
+        folder = config.build_planner_dir()
+        if not folder or not folder.is_dir():
+            QMessageBox.warning(None, "POE2 Saegida", t("게임 빌드 플래너 폴더를 찾지 못했습니다."))
+            return
+        if path is None:
+            name, _ = QFileDialog.getOpenFileName(None, t("받은 빌드 zip 선택"), str(self._dl_dir),
+                                                  t("빌드 (*.zip *.build)"))
+            if not name:
+                return
+            path = Path(name)
+        try:
+            p = read_bundle(path)
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(None, "POE2 Saegida", t("빌드 파일을 읽지 못했습니다: {e}", e=e))
+            return
+        if not p.items:
+            QMessageBox.warning(None, "POE2 Saegida", t("이 파일에는 빌드(.build)가 없습니다."))
+            return
+        known = sorted(families(self.build_files))
+        fam, ok = QInputDialog.getItem(None, "POE2 Saegida", t("빌드 이름 (게임 목록에 '이름 01. 액트 1' 처럼 보입니다)"),
+                                       [suggest_family(p.title)] + known, 0, True)
+        fam = fam.strip()
+        if not ok or not fam:
+            return
+        append = False
+        if family_files(folder, fam):
+            box = QMessageBox(QMessageBox.Icon.Question, "POE2 Saegida", t("'{fam}' 빌드가 이미 있습니다.", fam=fam))
+            add = box.addButton(t("뒤에 이어 붙이기"), QMessageBox.ButtonRole.AcceptRole)
+            rep = box.addButton(t("바꾸기 (옛 파일은 백업)"), QMessageBox.ButtonRole.DestructiveRole)
+            box.addButton(QMessageBox.StandardButton.Cancel)
+            box.exec()
+            if box.clickedButton() not in (add, rep):
+                return
+            append = box.clickedButton() is add
+        name_plan(p, fam, next_number(folder, fam) if append else 1, "ko" if self.lang == "ko" else "en")
+        ver = t("게임 버전 {v}", v=p.version) if p.version else t("게임 버전 모름")
+        lines = "\n".join(f"  {it.name}   ← {it.variant}" for it in p.items)
+        ask = t("{n}개 구간을 이렇게 넣습니다 ({ver}):", n=len(p.items), ver=ver) + "\n\n" + lines
+        if QMessageBox.question(None, "POE2 Saegida", ask) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            written, moved = apply_import(p, folder, datetime.now().strftime("%Y%m%d-%H%M%S"), append)
+        except OSError as e:
+            QMessageBox.warning(None, "POE2 Saegida", t("빌드 파일을 쓰지 못했습니다: {e}", e=e))
+            return
+        self.rescan_builds(force=True)
+        msg = t("{fam}: {n}개 구간 등록", fam=html.escape(fam), n=len(written))
+        if moved:
+            msg += "<br>" + t("옛 파일 {n}개는 'BuildPlanner 새기다 백업' 폴더로", n=len(moved))
+        c = self.tracker.snapshot().character
+        if c is not None and c.name not in PLACEHOLDERS:
+            msg += (f'<br><a href="b:use:{html.escape(fam, quote=True)}" style="color:#e8b04a">'
+                    + t("💎 {name} 젬 안내에 쓰기", name=html.escape(c.name)) + "</a>"
+                    + '<br><span style="color:#9a9284">' + t("게임 빌드 플래너에서 캐릭터에 연결해도 따라갑니다") + "</span>")
+        else:
+            msg += '<br><span style="color:#9a9284">' + t("게임 빌드 플래너에서 캐릭터에 연결하세요") + "</span>"
+        self._build_zip = None
+        self.build_card = (t("📦 빌드 등록 완료"), msg, "#8fd18b", (("✕", "x:build", t("닫기")),))
+        self._build_clear.start(60000)
         self._toast_clickable()
         self.refresh()
 
@@ -1023,6 +1212,13 @@ class Controller:
         if len(keys) > 1:
             other = name(keys[(keys.index(key) + 1) % len(keys)])
             msg += f'<br><span style="color:#9a9284">' + t("{other} 자리에 꼈다면 한 번 더 두 번 복사 (또는 {key})", other=other, key=HOTKEYS["equip"]) + '</span>'
+        if (g := self._gear_state(self.tracker.snapshot())) is not None:  # 등록 체크리스트: 남은 칸 / 다 했으면 저항 요약
+            need = sum(1 for _, _, st, _ in g.states if st != "none")
+            if g.missing:
+                msg += '<br><span style="color:#e8b04a">' + t("🛡 등록 {done}/{need} · 남은 칸: {slots}", done=need - len(g.missing),
+                                                              need=need, slots=" · ".join(t(m) for m in g.missing)) + '</span>'
+            else:
+                msg += '<br><span style="color:#8fd18b">' + t("🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다", need=need) + '</span>'
         self._show_item(msg, "#8fd18b")
 
     def _clear_flash(self) -> None:
@@ -1038,9 +1234,13 @@ class Controller:
         if rect:
             cx, cy = (rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2
             for s in self.app.screens():
+                # Qt 6: 화면의 왼쪽 위는 물리 좌표 그대로, 크기만 배율로 나뉜다 → 그 화면 안에서의 거리만 배율로 나눈다
+                # (모니터 하나면 원점이 0 이라 같지만, 배율이 다른 모니터를 쓰면 둘째 모니터에서 위치가 어긋났다)
                 g, d = s.geometry(), s.devicePixelRatio()
-                if g.x() * d <= cx < (g.x() + g.width()) * d and g.y() * d <= cy < (g.y() + g.height()) * d:
-                    left, top, height = int(rect[0] / d), int(rect[1] / d), (rect[3] - rect[1]) / d
+                if g.x() <= cx < g.x() + g.width() * d and g.y() <= cy < g.y() + g.height() * d:
+                    left = g.x() + int((rect[0] - g.x()) / d)
+                    top = g.y() + int((rect[1] - g.y()) / d)
+                    height = (rect[3] - rect[1]) / d
                     break
             self._auto_placed = left is not None
         if left is None:
@@ -1411,11 +1611,16 @@ class Controller:
         bm.addAction(auto_b)
         bm.addSeparator()
         for fam, files in families(self.build_files).items():
-            a = QAction(t("{label}  ({n}개 구간)", label=files[0].label, n=len(files)), bm, checkable=True)
+            ver = next((f.version for f in files if f.version), "")
+            old = " ⚠ " + t("옛 버전") if ver and self.build_outdated(ver) else ""
+            a = QAction(t("{label}  ({n}개 구간)", label=files[0].label, n=len(files)) + (f"  · {ver}{old}" if ver else ""),
+                        bm, checkable=True)
             a.setChecked(fam == cur_f)
             a.triggered.connect(lambda _=False, f=fam: self.set_char_build(f))
             bgrp.addAction(a)
             bm.addAction(a)
+        bm.addSeparator()
+        bm.addAction(t("📦 받은 빌드 zip 등록…"), lambda: self.import_build(None))
 
         cur_op = float(self.settings.get("window_opacity", 1.0))
         om = m.addMenu(t("투명도: {v}%  ({key} / Down)", v=round(cur_op * 100), key=HOTKEYS['opacity_up']))
@@ -1428,7 +1633,8 @@ class Controller:
             om.addAction(a)
 
         for key, text in (("boss_compact", "보스전 간단 모드 (한 줄)"), ("tab_hint", "보스전 시작 시 Tab → 미니맵 안내"),
-                          ("zone_tips", "지역 길 찾기 메모 (🧭)")):
+                          ("zone_tips", "지역 길 찾기 메모 (🧭)"), ("gear_line", "패널에 모자란 저항 표시 (🛡)"),
+                          ("build_zip_watch", "받은 빌드 zip 알림 (다운로드 폴더)")):
             act = QAction(t(text), m, checkable=True)
             act.setChecked(self.settings.get(key, True))
             act.triggered.connect(lambda _=False, k=key: self.toggle_setting(k))

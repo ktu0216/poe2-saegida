@@ -134,3 +134,89 @@ def test_pre_ascend_stage_until_first_ascension(tmp_path):
     assert pick_stage(files, "액트 1", 5, ascended=False).name.endswith("(전직 전)")
     assert pick_stage(files, "액트 3", 30, ascended=False).name.endswith("액트 3")
     assert pick_stage(files, "액트 2", 14).name.endswith("2. 액트 2")  # 모르면 예전 방식
+
+
+def _zip(path, title, variants):
+    import zipfile
+    with zipfile.ZipFile(path, "w") as z:
+        for v in variants:
+            name = f"{v} - {title}"[:40]
+            z.writestr(f"{name}.build", json.dumps({"name": name, "ascendancy": "Monk1", "author": "A",
+                                                    "link": "https://example.test/b", "skills": []}))
+    return path
+
+
+def test_import_zip_names_stages_in_order(tmp_path):
+    from poe2_overlay.builds import apply_import, load_meta, name_plan, read_bundle, suggest_family
+    title = "[0.5.5] Giga Bonk Martial Artist - Falling Thunder Monk - League Starter to Endgame"
+    z = _zip(tmp_path / f"{title}.zip", title,
+             ["Mirror Tier Investment", "Interludes", "Act 2", "Mid Endgame - Chaos Inoculation Swap", "Act 1",
+              "Act 4 - Hollow Form Temp Swap", "Early Endgame - Ailiths Chimes", "Late Endgame Falling Thunder + Ailiths (Budget)"])
+    p = read_bundle(z)
+    assert p.version == "0.5.5" and suggest_family(p.title) == "Giga Bonk Martial Artist"
+    name_plan(p, "낙뢰 몽크")
+    assert p.names == ["낙뢰 몽크 01. 액트 1", "낙뢰 몽크 02. 액트 2", "낙뢰 몽크 03. 액트 4", "낙뢰 몽크 04. 막간",
+                       "낙뢰 몽크 05. 엔드 초기", "낙뢰 몽크 06. 엔드 중기 (CI)", "낙뢰 몽크 07. 엔드 후기",
+                       "낙뢰 몽크 08. 엔드 최상급"]
+    folder = tmp_path / "BuildPlanner"
+    folder.mkdir()
+    written, moved = apply_import(p, folder, "t1")
+    assert len(written) == 8 and not moved
+    assert json.loads(written[0].read_text(encoding="utf-8"))["name"] == "낙뢰 몽크 01. 액트 1"
+    assert load_meta(folder)["낙뢰 몽크"]["version"] == "0.5.5"
+    files = families(scan(folder))["낙뢰 몽크"]
+    assert {f.version for f in files} == {"0.5.5"}
+    assert pick_stage(files, "액트 4", 45).name == "낙뢰 몽크 03. 액트 4"
+    assert pick_stage(files, "막간 2", 55).name == "낙뢰 몽크 04. 막간"
+    assert pick_stage(files, "엔드게임", 70).name == "낙뢰 몽크 05. 엔드 초기"
+
+
+def test_import_append_and_replace_keeps_old_files(tmp_path):
+    from poe2_overlay.builds import apply_import, name_plan, next_number, read_bundle
+    folder = tmp_path / "BuildPlanner"
+    folder.mkdir()
+    lv = _zip(tmp_path / "[0.5.5] Twister Huntress Levelling.zip", "[0.5.5] Twister Huntress Levelling",
+              ["Level 1-14 (Act 1)", "Level 15-28 (Act 2)", "Level 29-58+ (Act 3+)"])
+    eg = _zip(tmp_path / "[0.5.5] Spirit Walker Twisters.zip", "[0.5.5] Spirit Walker Twisters",
+              ["Crit Swap", "Early Endgame", "Taming Non-Crit"])
+    apply_import(name_plan(read_bundle(lv), "트위스터"), folder, "t1")
+    assert next_number(folder, "트위스터") == 4
+    p = name_plan(read_bundle(eg), "트위스터", 4)
+    assert p.names == ["트위스터 04. 엔드 초기", "트위스터 05. 엔드 비치명", "트위스터 06. 엔드 치명"]
+    apply_import(p, folder, "t2", append=True)
+    files = families(scan(folder))["트위스터"]
+    assert len(files) == 6
+    assert pick_stage(files, "액트 3", 62).name == "트위스터 03. Lv 29-58+"  # 58+ 는 끝까지
+    assert pick_stage(files, "엔드게임", 70).name == "트위스터 04. 엔드 초기"
+    # 바꾸기: 옛 파일은 지우지 않고 옆 백업 폴더로
+    written, moved = apply_import(name_plan(read_bundle(lv), "트위스터"), folder, "t3")
+    assert len(moved) == 6 and all(m.exists() for m in moved)
+    assert moved[0].parent == tmp_path / "BuildPlanner 새기다 백업" / "t3"
+    assert len(families(scan(folder))["트위스터"]) == 3
+
+
+def test_import_english_labels_still_pick_stages(tmp_path):
+    from poe2_overlay.builds import apply_import, name_plan, read_bundle
+    z = _zip(tmp_path / "[0.5.5] Plants Oracle League Starter (Level 1 to Endgame).zip",
+             "[0.5.5] Plants Oracle League Starter (Level 1 to Endgame)",
+             ["ACT 1", "ACT 4", "Interludes", "Endgame", "Expensive Uber Endgame"])
+    p = name_plan(read_bundle(z), "Plants", lang="en")
+    assert p.names == ["Plants 01. Act 1", "Plants 02. Act 4", "Plants 03. Interludes", "Plants 04. Endgame",
+                       "Plants 05. Uber Endgame"]
+    folder = tmp_path / "BuildPlanner"
+    folder.mkdir()
+    apply_import(p, folder, "t")
+    files = families(scan(folder))["Plants"]
+    assert pick_stage(files, "액트 4", 45).name == "Plants 02. Act 4"
+    assert pick_stage(files, "막간 1", 55).name == "Plants 03. Interludes"
+    assert pick_stage(files, "엔드게임", 70).name == "Plants 04. Endgame"
+
+
+def test_patch_version_and_outdated_builds():
+    from poe2_overlay.builds import outdated, patch_version
+    line = "2026/11/20 10:00:00 1 a [INFO Client 1] Web root: https://patch.poe2.kakaogames.com/production/patch/0.5.5.4.2/"
+    assert patch_version(line) == "0.5.5"
+    assert patch_version("Web root: https://x/patch/4.5.4.11/") == "0.5.4"  # 0.5.5 전 표기 (앞자리 4)
+    assert patch_version("Web root: https://x/patch/1.0.0.3/") == "1.0.0"
+    assert patch_version("Queue file to download: x") == ""
+    assert outdated("0.5.5", "1.0.0") and not outdated("0.5", "0.5.5") and not outdated("0.5.5", "")

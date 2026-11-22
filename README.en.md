@@ -41,7 +41,9 @@ https://github.com/user-attachments/assets/2c27bfc5-b0f1-4ccb-b99c-745cacdffff7
 | **Act split timer** | Time per act and the difference to your best previous character (PB). |
 | **Item compare** | Ctrl+C a piece of gear in game and see if it beats what you are wearing. |
 | **Price check 💰** | Ctrl+V within 2 s after Ctrl+C — lowest and middle trade prices (with exalted equivalents); toggle filters on the card. |
+| **Gear check 🛡** | From what you wear + permanent rewards − the per-act resistance penalty: are your resistances and life enough, and which slot to fix. Low resistances stay on the panel as one line. |
 | **Gem guide** | Reads the build linked in the in-game Build Planner and shows the skills and supports for your level, and what unlocks next. |
+| **Build zip sorting 📦** | Zips downloaded from build sites go into the Build Planner numbered in order (`Build 01. Act 1`), with the build's game version shown. |
 | **Completion card · LiveSplit** | Finish the campaign and a shareable card (PNG) with your act times is saved; splits export to a LiveSplit file. |
 | **Endgame log** | For characters that finished the campaign: maps this session, average time, deaths, pinnacle boss attempts and kills. |
 | **English / 한국어** | Works with the Steam/GGG (English) and Kakao (Korean) clients. The screen language can be chosen separately. |
@@ -84,11 +86,17 @@ On the first run it reads your whole log, so earlier characters' progress and sp
 | `Ctrl+Alt+→` / `←` | Next / previous step (if auto-advance got it wrong) |
 | `Ctrl+Alt+R` | Rewards, splits and pinnacle boss list |
 | `Ctrl+Alt+G` | Gem card |
+| `Ctrl+Alt+X` | Expand the one-line boss panel |
+| `Ctrl+Alt+C` | Copy vendor regex |
+| `Ctrl+C` on gear in game | Item compare (press twice to save it as "what I'm wearing") |
+| `Ctrl+C` → `Ctrl+V` within 2 s | Price check 💰 |
 | `Ctrl+Alt+T` | Click-through (the mouse passes through the panel) |
 | `Ctrl+Alt+H` | Hide / show |
-| `Ctrl+C` on gear in game | Item compare (press twice to save it as "what I'm wearing") |
+| `Ctrl+Alt+A` | Auto-hide when the game is not focused |
+| `Ctrl+Alt+↑` / `↓` | Opacity |
 
-Hover the panel to get `◀ ▶ 🏆 💎 ⚙` icons in the top-right corner. Right-click opens the full menu.
+Hover the panel to get `◀ ▶ 🏆 💎 🛡 ⚙` icons in the top-right corner (🛡 gear check). Right-click opens the full menu.
+If a key clashes with another program, another key is used automatically — see [Manual 13. Hotkeys and menu](docs/MANUAL.en.md#13-hotkeys-and-menu) for the full list.
 See the **[user manual](docs/MANUAL.en.md)** for everything else.
 
 ## Is it safe?
@@ -97,7 +105,7 @@ See the **[user manual](docs/MANUAL.en.md)** for everything else.
 |---|---|
 | Reads game memory | Reads only the **log file** the game writes itself (`Client.txt` / `KakaoClient.txt`) |
 | Sends input to the game (automation) | Only **shows** things — you press every key yourself |
-| Modifies game files or the process | Writes nothing to the game folder |
+| Modifies game files or the process | Writes nothing to the game install folder (only when you add a downloaded build zip, `.build` files go into the Build Planner under Documents) |
 | Sends game data anywhere | Everything stays on your PC (`%APPDATA%\poe2-saegida`). Network use is limited to the **update check** (asks GitHub for the latest version; can be turned off) and **price checks you trigger** (trade search and exchange, poe.ninja prices — only item modifiers are sent, no account or login) |
 
 The clipboard is read only for item text you copy **while the game window is in front**.
