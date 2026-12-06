@@ -235,11 +235,17 @@ EN: dict[str, str] = {
     "🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다": "🛡 All {need} slots registered — resistance totals are complete",
     "패널에 모자란 저항 표시 (🛡)": "Show low resistances on the panel (🛡)",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",
-    "🎮 컨트롤러 조작 (R3 + D-패드, L3 + R3)": "🎮 Controller controls (R3 + D-pad, L3 + R3)",
-    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 + D-패드로 단계·보상·젬, L3 + R3 1초로 숨기기":
-        "🎮 Controller connected — Right-click → Controller controls: R3 + D-pad for steps, rewards and gems, L3 + R3 for 1 s to hide",
-    "🎮 R3 누른 채 D-패드 → / ← 단계, ↑ 보상·기록, ↓ 젬 카드 · L3 + R3 1초 숨기기/보이기":
-        "🎮 Hold R3 + D-pad → / ← steps, ↑ rewards & splits, ↓ gem card · L3 + R3 for 1 s hide/show",
+    "🎮 컨트롤러 조작 (L3 + R3 길게)": "🎮 Controller controls (hold L3 + R3)",
+    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 를 누르고 있는 동안 메뉴 (숨기기·젬·보상·단계)":
+        "🎮 Controller connected — Right-click → Controller controls: hold L3 + R3 for a menu (hide, gems, rewards, steps)",
+    "🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)":
+        "🎮 Hold L3 + R3 for 1 s for a menu — keep holding for the next item, release to run it (hide, gem card, rewards, next/previous step)",
+    "🎮 떼면: {cur}   ·   계속 누르면: {nxt}": "🎮 Release: {cur}   ·   keep holding: {nxt}",
+    "숨기기 / 보이기": "Hide / show",
+    "💎 젬 카드": "💎 Gem card",
+    "🏆 보상·기록": "🏆 Rewards & splits",
+    "▶ 다음 단계": "▶ Next step",
+    "◀ 이전 단계": "◀ Previous step",
     "장비 점검": "Gear check",
     "저항 {n}%": "res {n}%",
     "저항 감소 없음": "no res penalty",

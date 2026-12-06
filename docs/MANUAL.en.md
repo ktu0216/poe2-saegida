@@ -240,12 +240,17 @@ The right-click menu (or ⚙) also has character, mode and build selection, comp
 
 Playing on a controller? Turn on Right-click → **🎮 Controller controls** (a hint appears the first time one is connected). The controller is only read; nothing is sent to the game. It only acts while the game window is in front.
 
-| Combination | Action |
-|---|---|
-| Hold R3 (right stick click) + D-pad → / ← | Next / previous step |
-| Hold R3 + D-pad ↑ | Rewards & splits list |
-| Hold R3 + D-pad ↓ | Gem card |
-| L3 + R3 together for 1 s | Hide / show |
+**Hold L3 + R3 (both stick clicks) for 1 s for a menu.** While you keep holding, it moves to the next item every 0.8 s; **release to run it**. Releasing before 1 s does nothing.
+
+| # | Item | Release at |
+|---|---|---|
+| 1 | Hide / show | 1 s |
+| 2 | 💎 Gem card | 1.8 s |
+| 3 | 🏆 Rewards & splits | 2.6 s |
+| 4 | ▶ Next step | 3.4 s |
+| 5 | ◀ Previous step | 4.2 s (keep holding to wrap around) |
+
+- The game receives the same input, so only combinations the game ignores are used. The D-pad drinks flasks / moves the inventory cursor, so it is not used. Holding L3 + R3 does nothing in game (a quick press opens the item description, R3 alone shows the XP tooltip).
 
 - Reads Xbox-style (XInput) controllers. Connect 8BitDo pads etc. in PC (X-input) mode, by 2.4G receiver or by cable; Bluetooth Switch mode is not recognised by the game either.
 - For item compare, price check and gear registration, select the item with the controller and press `Ctrl+C` on the keyboard. Paste the regex with `Ctrl+V`.

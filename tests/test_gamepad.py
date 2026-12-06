@@ -1,37 +1,53 @@
-from poe2_overlay.gamepad import DOWN, L3, LEFT, R3, RIGHT, UP, Combos, Controller
+from poe2_overlay.gamepad import CYCLE_SECONDS, HOLD_SECONDS, L3, MENU, R3, Combos, Controller
+
+BOTH = L3 | R3
+RIGHT = 0x0008
 
 
-def test_r3_plus_dpad_fires_once_per_press():
+def test_short_press_does_nothing():
+    # 빠르게 같이 누르기는 게임의 '아이템 설명창' — 오버레이는 아무것도 하지 않는다
     c = Combos()
-    assert c.feed(RIGHT, 0.0) == []  # R3 없이 D-패드는 게임 조작 → 무시
-    assert c.feed(0, 0.1) == []
-    assert c.feed(R3, 0.2) == []
-    assert c.feed(R3 | RIGHT, 0.3) == ["next"]
-    assert c.feed(R3 | RIGHT, 0.4) == []  # 누르고 있는 동안 반복하지 않는다
-    assert c.feed(R3, 0.5) == [] and c.feed(R3 | LEFT, 0.6) == ["prev"]
-    assert c.feed(R3 | UP, 0.7) == ["rewards"] and c.feed(R3 | DOWN, 0.8) == ["gems"]
+    assert c.feed(BOTH, 0.0) == [] and c.feed(BOTH, 0.5) == [] and c.feed(0, 0.6) == []
+    assert c.feed(R3 | RIGHT, 0.7) == [] and c.feed(RIGHT, 0.8) == []  # R3 + D-패드는 물약·커서 → 쓰지 않음
 
 
-def test_l3_r3_hold_toggles_after_one_second_once():
+def test_hold_opens_menu_cycles_and_picks_on_release():
     c = Combos()
-    assert c.feed(L3 | R3, 0.0) == []
-    assert c.feed(L3 | R3 | RIGHT, 0.5) == []  # 둘 다 누른 동안 D-패드는 단계 이동 아님
-    assert c.feed(L3 | R3, 1.0) == ["toggle"]
-    assert c.feed(L3 | R3, 2.5) == []  # 계속 누르고 있어도 한 번
-    assert c.feed(0, 2.6) == [] and c.feed(L3 | R3, 3.0) == [] and c.feed(L3 | R3, 4.1) == ["toggle"]
-    assert c.feed(L3 | R3, 4.2) == [] and c.feed(L3, 4.3) == [] and c.feed(L3 | R3, 4.4) == []  # 떼면 다시 1초
+    assert c.feed(BOTH, 0.0) == []
+    assert c.feed(BOTH, HOLD_SECONDS) == [("menu", 0)]
+    assert c.feed(BOTH, HOLD_SECONDS + 0.1) == []  # 같은 항목이면 다시 알리지 않는다
+    assert c.feed(BOTH, HOLD_SECONDS + CYCLE_SECONDS) == [("menu", 1)]
+    assert c.feed(R3, HOLD_SECONDS + CYCLE_SECONDS + 0.1) == [("pick", 1)]  # 하나만 떼도 선택
+    assert c.feed(0, 5.0) == []
+    # 한 바퀴 돌면 처음으로
+    c.feed(BOTH, 10.0)
+    assert c.feed(BOTH, 10.0 + HOLD_SECONDS + CYCLE_SECONDS * len(MENU)) == [("menu", 0)]
+
+
+def test_one_second_hold_still_toggles_visibility():
+    c = Combos()
+    c.feed(BOTH, 0.0)
+    c.feed(BOTH, 1.0)
+    assert c.feed(0, 1.2) == [("pick", 0)] and MENU[0] == "toggle"
 
 
 def test_controller_reads_and_dispatches():
     class Fake:
-        seq = [0, R3, R3 | RIGHT]
+        seq = [0, BOTH, BOTH, 0]
         def buttons(self):
             return self.seq.pop(0)
-    got = []
-    ctl = Controller(got.append, Fake())
-    for _ in range(3):
-        ctl.poll()
-    assert got == ["next"]
+    menu, pick = [], []
+    ctl = Controller(menu.append, pick.append, Fake())
+    import poe2_overlay.gamepad as gp
+    times = iter([0.0, 0.1, 1.2, 1.3])
+    real = gp.time.monotonic
+    gp.time.monotonic = lambda: next(times)
+    try:
+        for _ in range(4):
+            ctl.poll()
+    finally:
+        gp.time.monotonic = real
+    assert menu == ["toggle"] and pick == ["toggle"]
 
 
 def test_app_controller_is_not_shadowed_by_gamepad():

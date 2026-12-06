@@ -208,7 +208,7 @@ class Controller:
         self._dl_timer.timeout.connect(self.check_downloads)
         self._dl_timer.start(5000)
         # 🎮 컨트롤러 조합 (읽기만): 켜져 있으면 30Hz, 꺼져 있으면 연결 안내용으로 2초에 한 번
-        self.pad = Gamepad(self.on_pad)
+        self.pad = Gamepad(self.on_pad_menu, self.on_pad_pick)
         self._pad_timer = QTimer()
         self._pad_timer.timeout.connect(self.tick_pad)
         self._pad_timer.start(33 if self.settings.get("gamepad", False) else 2000)
@@ -664,7 +664,7 @@ class Controller:
         if self.pad.reader.connected and not self.settings.get("gamepad_hint"):
             self.settings["gamepad_hint"] = True
             config.save_settings(self.settings)
-            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 + D-패드로 단계·보상·젬, L3 + R3 1초로 숨기기"), 20)
+            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 를 누르고 있는 동안 메뉴 (숨기기·젬·보상·단계)"), 20)
 
     def toggle_gamepad(self) -> None:
         on = not self.settings.get("gamepad", False)
@@ -672,14 +672,27 @@ class Controller:
         config.save_settings(self.settings)
         self._pad_timer.start(33 if on else 2000)
         if on:
-            self._set_update_msg(t("🎮 R3 누른 채 D-패드 → / ← 단계, ↑ 보상·기록, ↓ 젬 카드 · L3 + R3 1초 숨기기/보이기"), 12)
+            self._set_update_msg(t("🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)"), 12)
 
-    def on_pad(self, action: str) -> None:
-        """컨트롤러 조합 → 오버레이 동작. 게임 창이 앞에 있을 때만 (다른 프로그램에서 패드를 쓰는 경우)."""
+    _PAD_LABELS = {"toggle": "숨기기 / 보이기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록", "next": "▶ 다음 단계",
+                   "prev": "◀ 이전 단계"}
+
+    def on_pad_menu(self, item: str) -> None:
+        """L3 + R3 를 누르고 있는 동안: 지금 고른 항목과 다음 항목을 알림 줄에 (떼면 실행)."""
         if foreground_pid() not in game_pids():
             return
+        from .gamepad import MENU
+        nxt = MENU[(MENU.index(item) + 1) % len(MENU)]
+        self.flash = t("🎮 떼면: {cur}   ·   계속 누르면: {nxt}", cur=t(self._PAD_LABELS[item]), nxt=t(self._PAD_LABELS[nxt]))
+        self.refresh()
+
+    def on_pad_pick(self, item: str) -> None:
+        if foreground_pid() not in game_pids():
+            return
+        self.flash = ""
         {"next": lambda: self.step(1), "prev": lambda: self.step(-1), "rewards": self.toggle_rewards,
-         "gems": self.toggle_gem_card, "toggle": self.toggle_visible}[action]()
+         "gems": self.toggle_gem_card, "toggle": self.toggle_visible}[item]()
+        self.refresh()
 
     def toggle_setting(self, key: str) -> None:
         self.settings[key] = not self.settings.get(key, True)
@@ -1698,7 +1711,7 @@ class Controller:
             act.setChecked(self.settings.get(key, True))
             act.triggered.connect(lambda _=False, k=key: self.toggle_setting(k))
             m.addAction(act)
-        gp = QAction(t("🎮 컨트롤러 조작 (R3 + D-패드, L3 + R3)"), m, checkable=True)
+        gp = QAction(t("🎮 컨트롤러 조작 (L3 + R3 길게)"), m, checkable=True)
         gp.setChecked(self.settings.get("gamepad", False))
         gp.setEnabled(self.pad.reader.available)
         gp.triggered.connect(self.toggle_gamepad)
