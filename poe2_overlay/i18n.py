@@ -235,6 +235,11 @@ EN: dict[str, str] = {
     "🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다": "🛡 All {need} slots registered — resistance totals are complete",
     "패널에 모자란 저항 표시 (🛡)": "Show low resistances on the panel (🛡)",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",
+    "🎮 컨트롤러 조작 (R3 + D-패드, L3 + R3)": "🎮 Controller controls (R3 + D-pad, L3 + R3)",
+    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 + D-패드로 단계·보상·젬, L3 + R3 1초로 숨기기":
+        "🎮 Controller connected — Right-click → Controller controls: R3 + D-pad for steps, rewards and gems, L3 + R3 for 1 s to hide",
+    "🎮 R3 누른 채 D-패드 → / ← 단계, ↑ 보상·기록, ↓ 젬 카드 · L3 + R3 1초 숨기기/보이기":
+        "🎮 Hold R3 + D-pad → / ← steps, ↑ rewards & splits, ↓ gem card · L3 + R3 for 1 s hide/show",
     "장비 점검": "Gear check",
     "저항 {n}%": "res {n}%",
     "저항 감소 없음": "no res penalty",

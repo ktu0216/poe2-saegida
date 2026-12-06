@@ -26,6 +26,7 @@ from .builds import (GemNames, apply_import, families, family_files, family_for_
                      name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
+from .gamepad import Controller
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import RewardTable, load_passive_sources
@@ -206,6 +207,11 @@ class Controller:
         self._dl_timer = QTimer()
         self._dl_timer.timeout.connect(self.check_downloads)
         self._dl_timer.start(5000)
+        # 🎮 컨트롤러 조합 (읽기만): 켜져 있으면 30Hz, 꺼져 있으면 연결 안내용으로 2초에 한 번
+        self.pad = Controller(self.on_pad)
+        self._pad_timer = QTimer()
+        self._pad_timer.timeout.connect(self.tick_pad)
+        self._pad_timer.start(33 if self.settings.get("gamepad", False) else 2000)
         self._price_busy = False
         self._price_result = None  # 작업 스레드 → tick 에서 화면에
         self._price_clear = QTimer()
@@ -645,6 +651,35 @@ class Controller:
             c.partial_ack = True
             self.dirty = True
             self.refresh()
+
+    # ---------------------------------------------------------- 🎮 컨트롤러 조합
+    def tick_pad(self) -> None:
+        if not self.pad.reader.available:
+            self._pad_timer.stop()
+            return
+        if self.settings.get("gamepad", False):
+            self.pad.poll()
+            return
+        self.pad.reader.buttons()  # 꺼져 있을 때는 연결만 확인 → 처음 한 번 안내
+        if self.pad.reader.connected and not self.settings.get("gamepad_hint"):
+            self.settings["gamepad_hint"] = True
+            config.save_settings(self.settings)
+            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 + D-패드로 단계·보상·젬, L3 + R3 1초로 숨기기"), 20)
+
+    def toggle_gamepad(self) -> None:
+        on = not self.settings.get("gamepad", False)
+        self.settings["gamepad"] = on
+        config.save_settings(self.settings)
+        self._pad_timer.start(33 if on else 2000)
+        if on:
+            self._set_update_msg(t("🎮 R3 누른 채 D-패드 → / ← 단계, ↑ 보상·기록, ↓ 젬 카드 · L3 + R3 1초 숨기기/보이기"), 12)
+
+    def on_pad(self, action: str) -> None:
+        """컨트롤러 조합 → 오버레이 동작. 게임 창이 앞에 있을 때만 (다른 프로그램에서 패드를 쓰는 경우)."""
+        if foreground_pid() not in game_pids():
+            return
+        {"next": lambda: self.step(1), "prev": lambda: self.step(-1), "rewards": self.toggle_rewards,
+         "gems": self.toggle_gem_card, "toggle": self.toggle_visible}[action]()
 
     def toggle_setting(self, key: str) -> None:
         self.settings[key] = not self.settings.get(key, True)
@@ -1663,6 +1698,11 @@ class Controller:
             act.setChecked(self.settings.get(key, True))
             act.triggered.connect(lambda _=False, k=key: self.toggle_setting(k))
             m.addAction(act)
+        gp = QAction(t("🎮 컨트롤러 조작 (R3 + D-패드, L3 + R3)"), m, checkable=True)
+        gp.setChecked(self.settings.get("gamepad", False))
+        gp.setEnabled(self.pad.reader.available)
+        gp.triggered.connect(self.toggle_gamepad)
+        m.addAction(gp)
         rx = QAction(t("상인 대화 시 정규식 자동 복사"), m, checkable=True)
         rx.setChecked(self.settings.get("auto_copy_regex", True))
         rx.triggered.connect(self.toggle_auto_copy)

@@ -234,7 +234,21 @@ Features without a hotkey:
 | 📦 Add a downloaded build zip | The card that appears when a build zip lands in Downloads, Right-click → Build (gem guide) → `📦 Add a downloaded build zip…` |
 | 💰 Show the last price check again | Right-click → `💰 Show the last price check again` |
 
-The right-click menu (or ⚙) also has character, mode and build selection, compact boss mode, Tab hint, zone tips, low resistances on the panel, build zip notifications, regex auto-copy, PB comparison, reset position, guide and log file selection, language and quit.
+The right-click menu (or ⚙) also has character, mode and build selection, compact boss mode, Tab hint, zone tips, controller controls, low resistances on the panel, build zip notifications, regex auto-copy, PB comparison, reset position, guide and log file selection, language and quit.
+
+### 🎮 Controller
+
+Playing on a controller? Turn on Right-click → **🎮 Controller controls** (a hint appears the first time one is connected). The controller is only read; nothing is sent to the game. It only acts while the game window is in front.
+
+| Combination | Action |
+|---|---|
+| Hold R3 (right stick click) + D-pad → / ← | Next / previous step |
+| Hold R3 + D-pad ↑ | Rewards & splits list |
+| Hold R3 + D-pad ↓ | Gem card |
+| L3 + R3 together for 1 s | Hide / show |
+
+- Reads Xbox-style (XInput) controllers. Connect 8BitDo pads etc. in PC (X-input) mode, by 2.4G receiver or by cable; Bluetooth Switch mode is not recognised by the game either.
+- For item compare, price check and gear registration, select the item with the controller and press `Ctrl+C` on the keyboard. Paste the regex with `Ctrl+V`.
 
 ## 14. Files
 
