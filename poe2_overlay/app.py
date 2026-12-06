@@ -673,7 +673,7 @@ class Controller:
         if self.pad.reader.connected and not self.settings.get("gamepad_hint"):
             self.settings["gamepad_hint"] = True
             config.save_settings(self.settings)
-            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 1초로 메뉴 (오른쪽 스틱으로 고르기·실행)"), 20)
+            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 두 번으로 메뉴 (오른쪽 스틱으로 고르기·실행)"), 20)
 
     def toggle_gamepad(self) -> None:
         on = not self.settings.get("gamepad", False)
@@ -681,7 +681,7 @@ class Controller:
         config.save_settings(self.settings)
         self._pad_timer.start(33 if on else 2000)
         if on:
-            self._set_update_msg(t("🎮 L3 + R3 1초: 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기"), 12)
+            self._set_update_msg(t("🎮 R3 두 번 (또는 L3 + R3 1초): 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기"), 12)
 
     _PAD_LABELS = {"toggle": "숨기기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록",
                    "next": "▶ 다음 단계", "prev": "◀ 이전 단계"}
@@ -1711,7 +1711,7 @@ class Controller:
             act.setChecked(self.settings.get(key, True))
             act.triggered.connect(lambda _=False, k=key: self.toggle_setting(k))
             m.addAction(act)
-        gp = QAction(t("🎮 컨트롤러 조작 (L3 + R3 1초 → 오른쪽 스틱)"), m, checkable=True)
+        gp = QAction(t("🎮 컨트롤러 조작 (R3 두 번 → 오른쪽 스틱)"), m, checkable=True)
         gp.setChecked(self.settings.get("gamepad", False))
         gp.setEnabled(self.pad.reader.available)
         gp.triggered.connect(self.toggle_gamepad)

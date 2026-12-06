@@ -240,16 +240,17 @@ The right-click menu (or ⚙) also has character, mode and build selection, comp
 
 Playing on a controller? Turn on Right-click → **🎮 Controller controls** (a hint appears the first time one is connected). The controller is only read; nothing is sent to the game. It only acts while the game window is in front.
 
-**Hold L3 + R3 (both stick clicks) for 1 s to open the controller menu; it stays open after you let go.**
+**Double-tap R3 (right stick click) to open the controller menu; it stays open.** Holding L3 + R3 for 1 s does the same.
 
 | Right stick | Action |
 |---|---|
 | ↑ / ↓ | Choose (▶ Next step · ◀ Previous step · 💎 Gem card · 🏆 Rewards & splits · Hide) |
 | → | Run — the menu stays open, so you can skip several steps |
-| ← | Close (or L3 + R3 for 1 s, or 8 s of no input) |
+| ← | Close (or double-tap R3, or 8 s of no input) |
 
 - While the menu is closed the right stick belongs to the game as usual. While it is open, in the game view only your character's facing changes (in the inventory it moves the cursor, so close the inventory first).
-- While the panel is hidden, L3 + R3 for 1 s shows it again right away.
+- While the panel is hidden, double-tap R3 shows it again right away.
+- R3 shows the XP tooltip in the game view and toggles inspect mode in the inventory; a double tap turns it on and off again, so nothing is left behind in game.
 - The game receives the same input, so only harmless inputs are used. The D-pad drinks flasks / moves the inventory cursor, so it is not used.
 
 - Reads Xbox-style (XInput) controllers. Connect 8BitDo pads etc. in PC (X-input) mode, by 2.4G receiver or by cable; Bluetooth Switch mode is not recognised by the game either.

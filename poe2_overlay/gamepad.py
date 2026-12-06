@@ -9,6 +9,8 @@
 - 그래서: L3 + R3 를 1초 누르면 메뉴가 **열린 채로 남고**, 오른쪽 스틱 ↑↓ 로 고르고 → 로 실행(메뉴는 그대로 —
   같은 동작을 여러 번), ← 또는 L3 + R3 1초로 닫는다. 아무것도 안 하면 몇 초 뒤 닫힌다.
   패널을 숨긴 동안은 L3 + R3 1초 = 바로 보이기.
+- R3 를 빠르게 두 번 눌러도 L3 + R3 1초와 같다 (2026-12-06 확인: 게임 화면은 경험치 툴팁만,
+  소지품창은 살펴보기 모드가 켜졌다 꺼짐 → 결국 그대로).
   (처음엔 누르고 있는 시간으로 항목을 고르게 했는데, 여러 번 해야 하는 동작마다 1초씩 눌러야 해 쓰기 나빴다.)
 - 입력 판정(Combos)은 순수 로직이라 테스트할 수 있고, 읽기(XInput)는 ctypes 로 따로.
 """
@@ -21,6 +23,7 @@ from typing import Callable, Optional
 
 L3, R3 = 0x0040, 0x0080
 HOLD_SECONDS = 1.0  # L3 + R3 를 이만큼 누르면 열기/닫기
+DOUBLE_TAP = 0.4  # R3 를 이 안에 두 번 누르면 열기/닫기
 PUSH, RELEASE = 20000, 12000  # 오른쪽 스틱을 '민' 것으로 보는 값 / 다시 가운데로 돌아온 것으로 보는 값 (최대 32767)
 REPEAT_DELAY, REPEAT_EVERY = 0.45, 0.18  # ↑↓ 를 밀고 있으면 이만큼 뒤부터 반복
 IDLE_CLOSE = 8.0  # 메뉴를 열어 두고 아무것도 안 하면 닫는다
@@ -29,7 +32,7 @@ MENU = ("next", "prev", "gems", "rewards", "toggle")  # 단계 이동을 가장 
 
 class Combos:
     """(버튼, 오른쪽 스틱 x, y, 시각)을 받아 이벤트를 돌려준다.
-    "chord": L3 + R3 를 1초 (한 번 누르는 동안 한 번) / "up"·"down": 스틱 ↑↓ (밀고 있으면 반복) /
+    "chord": L3 + R3 를 1초 (한 번 누르는 동안 한 번) 또는 R3 빠르게 두 번 / "up"·"down": 스틱 ↑↓ (밀고 있으면 반복) /
     "right"·"left": 스틱 →← (한 번 밀 때 한 번)."""
 
     def __init__(self) -> None:
@@ -37,6 +40,8 @@ class Combos:
         self.fired = False
         self.dir = ""  # 지금 밀고 있는 방향
         self.next_repeat = 0.0
+        self.r3 = False  # 지난번에 R3 가 눌려 있었나
+        self.tap = -1.0  # 마지막으로 R3 만 누르기 시작한 시각
 
     def feed(self, buttons: int, rx: int, ry: int, now: float) -> list[str]:
         out = []
@@ -48,6 +53,14 @@ class Combos:
                 out.append("chord")
         else:
             self.since = None
+        r3 = bool(buttons & R3)
+        if r3 and not self.r3 and not buttons & L3:  # R3 만 새로 눌림
+            if self.tap >= 0 and now - self.tap <= DOUBLE_TAP:
+                out.append("chord")
+                self.tap = -1.0
+            else:
+                self.tap = now
+        self.r3 = r3
         d = self._direction(rx, ry)
         if d and d != self.dir:
             out.append(d)

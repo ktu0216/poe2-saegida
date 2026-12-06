@@ -235,11 +235,11 @@ EN: dict[str, str] = {
     "🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다": "🛡 All {need} slots registered — resistance totals are complete",
     "패널에 모자란 저항 표시 (🛡)": "Show low resistances on the panel (🛡)",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",
-    "🎮 컨트롤러 조작 (L3 + R3 1초 → 오른쪽 스틱)": "🎮 Controller controls (L3 + R3 for 1 s → right stick)",
-    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 1초로 메뉴 (오른쪽 스틱으로 고르기·실행)":
-        "🎮 Controller connected — Right-click → Controller controls: L3 + R3 for 1 s opens a menu (right stick to choose and run)",
-    "🎮 L3 + R3 1초: 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기":
-        "🎮 L3 + R3 for 1 s: open the menu — right stick ↑↓ choose · → run (repeatable) · ← close",
+    "🎮 컨트롤러 조작 (R3 두 번 → 오른쪽 스틱)": "🎮 Controller controls (double-tap R3 → right stick)",
+    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 두 번으로 메뉴 (오른쪽 스틱으로 고르기·실행)":
+        "🎮 Controller connected — Right-click → Controller controls: double-tap R3 opens a menu (right stick to choose and run)",
+    "🎮 R3 두 번 (또는 L3 + R3 1초): 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기":
+        "🎮 Double-tap R3 (or L3 + R3 for 1 s): open the menu — right stick ↑↓ choose · → run (repeatable) · ← close",
     "숨기기": "Hide",
     "컨트롤러 메뉴": "Controller menu",
     "오른쪽 스틱 ↑↓ 고르기 · → 실행 · ← 닫기": "Right stick ↑↓ choose · → run · ← close",

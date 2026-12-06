@@ -1,4 +1,4 @@
-from poe2_overlay.gamepad import HOLD_SECONDS, IDLE_CLOSE, L3, MENU, R3, REPEAT_DELAY, Combos, Menu
+from poe2_overlay.gamepad import DOUBLE_TAP, HOLD_SECONDS, IDLE_CLOSE, L3, MENU, R3, REPEAT_DELAY, Combos, Menu
 
 BOTH = L3 | R3
 FULL = 30000
@@ -9,6 +9,19 @@ def test_chord_fires_once_after_one_second_and_short_press_does_nothing():
     assert c.feed(BOTH, 0, 0, 0.0) == [] and c.feed(BOTH, 0, 0, 0.5) == [] and c.feed(0, 0, 0, 0.6) == []
     assert c.feed(BOTH, 0, 0, 1.0) == [] and c.feed(BOTH, 0, 0, 1.0 + HOLD_SECONDS) == ["chord"]
     assert c.feed(BOTH, 0, 0, 5.0) == []  # 계속 눌러도 한 번
+
+
+def test_r3_double_tap_is_chord_but_slow_taps_and_l3_r3_are_not():
+    c = Combos()
+    assert c.feed(R3, 0, 0, 0.0) == [] and c.feed(0, 0, 0, 0.1) == []
+    assert c.feed(R3, 0, 0, 0.25) == ["chord"] and c.feed(0, 0, 0, 0.3) == []
+    assert c.feed(R3, 0, 0, 0.35) == []  # 세 번째는 새로 시작
+    c.feed(0, 0, 0, 0.4)
+    assert c.feed(R3, 0, 0, 0.4 + DOUBLE_TAP + 0.1) == []  # 느리게 두 번은 아님
+    c = Combos()
+    for t in (0.0, 0.1, 0.2, 0.3):  # L3 + R3 를 빠르게 연달아 눌러도 아님
+        c.feed(BOTH if t in (0.0, 0.2) else 0, 0, 0, t)
+    assert c.feed(0, 0, 0, 0.4) == []
 
 
 def test_right_stick_directions_with_repeat_only_for_up_down():
