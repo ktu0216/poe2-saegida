@@ -197,6 +197,28 @@ def make_icon() -> QIcon:
     return QIcon(pm)
 
 
+TIP = "#6fd3c1"  # 🧭 지역 메모 띠·방향 글자
+# 카드 안의 종류별 색 띠: 보스(빨강·처치하면 초록) / 보상(보라) / 지역 메모(청록) — 글을 읽기 전에 종류가 보이게
+_BAND = "QLabel{{color:{fg};background:rgba({rgb},22);border-left:2px solid {line};padding:1px 0 1px 6px;margin-top:2px}}"
+_RGB = {WARN: "255,138,101", OK: "143,209,139", GIFT: "201,160,255", TIP: "111,211,193"}
+
+
+def _band(lb: QLabel, line: str, fg: str) -> None:
+    lb.setStyleSheet(_BAND.format(fg=fg, rgb=_RGB[line], line=line))
+
+
+_DIR_KO = re.compile(r"(?<![가-힣])(?:북동|북서|남동|남서|북쪽|남쪽|동쪽|서쪽|오른쪽|왼쪽|아래|위(?!치|험))"
+                     r"(?:\s*/\s*(?:오른쪽|왼쪽|아래|위(?!치|험)))*(?:\s(?:위|아래)(?![가-힣]))?|\d+시 방향")
+_DIR_EN = re.compile(r"\b(?:(?:top|bottom|north|south)[- ]?(?:left|right|east|west)?|left|right(?! away| now)|"
+                     r"(?<!pick )up(?! close)|down)(?:\s*/\s*(?:left|right|up|down))*\b|\b\d+ o(?:'|&#x27;)clock\b", re.I)
+
+
+def directions(text: str) -> str:
+    """지역 메모의 방향 말(위/왼쪽, 오른쪽 벽, 북쪽, 3시 방향 …)을 청록 굵게 — 한눈에 방향만 읽히게. text 는 이미 escape 됨."""
+    rx = _DIR_KO if re.search(r"[가-힣]", text) else _DIR_EN
+    return rx.sub(lambda m: f'<b style="color:{TIP}">{m.group(0)}</b>', text)
+
+
 def _label(size: int, color: str = TEXT, bold: bool = False, wrap: bool = True) -> QLabel:
     lb = QLabel()
     f = QFont("Malgun Gothic", size)
@@ -294,10 +316,14 @@ class Overlay(QWidget):
         cl.setSpacing(2)
         self.step_area = _label(fs - 1, ACCENT, True)
         self.step_text = _label(fs + 2, TEXT, True)
-        self.step_gift = _label(fs - 1, GIFT, True)
-        self.step_tip = _label(fs - 2, DIM)  # 🧭 지역 길 찾기 메모
+        self.step_boss = _label(fs - 1, WARN, True)  # ⚔ 보스 전투·처치 (빨강 띠, 처치하면 초록)
+        self.step_gift = _label(fs - 1, GIFT, True)  # 🎁 보상·표식 (보라 띠)
+        self.step_tip = _label(fs - 1, TEXT)  # 🧭 지역 길 찾기 메모 (청록 띠, 방향 말 강조)
+        _band(self.step_gift, GIFT, GIFT)
+        _band(self.step_tip, TIP, "#d8d2c6")
         cl.addWidget(self.step_area)
         cl.addWidget(self.step_text)
+        cl.addWidget(self.step_boss)
         cl.addWidget(self.step_gift)
         cl.addWidget(self.step_tip)
         root.addWidget(card)
@@ -376,8 +402,9 @@ class Overlay(QWidget):
         self.toast.set_cards(cards, self.isVisible())
         self._follow()
         self.timer_lbl.setText(_timer_line(timer) if timer else "&nbsp;")  # 비어도 자리 유지
-        self.step_gift.setText("")
-        self.step_gift.setVisible(False)  # 보스·보상 표시가 있을 때만 보인다
+        for lb in (self.step_boss, self.step_gift):  # 보스·보상 표시가 있을 때만 보인다
+            lb.setText("")
+            lb.setVisible(False)
         self.step_tip.setVisible(False)
         key = (s.character.name, s.character.zone) if s.character else None  # 지역을 옮기면 다시 내용에 맞게
         if key != self._grow_key:
@@ -450,23 +477,28 @@ class Overlay(QWidget):
                 self.step_area.setText(t("🗺 엔드게임"))
                 self.step_text.setText(_endgame_html(endgame))
             elif tip := self.zone_tips.get(here) or self.zone_tips.get(step.zone):
-                self.step_tip.setText("🧭 " + html.escape(tip))
+                self.step_tip.setText("🧭 " + directions(html.escape(tip)))
                 self.step_tip.setVisible(True)
-            parts = []
+            parts, fight = [], []  # 보상·표식(보라 띠) / 보스(빨강 띠)
             if marker := s.flags.get("marker"):
                 parts.append(f'<span style="color:{TEXT}">◆ {html.escape(marker)}</span>')
             for label, st in s.flags.get("sub", {}).items():  # 하위 지역 보스 (집정관, 배우자 등)
                 icon, color, word = {"engaged": ("⚔", WARN, t("전투 중")), "killed": ("✓", OK, t("처치")),
                                      "died": ("☠", WARN, t("에게 사망"))}.get(st, ("", DIM, st))
-                parts.append(f'<span style="color:{color}">{icon} {html.escape(label)} {word}</span>')
+                fight.append((f'<span style="color:{color}">{icon} {html.escape(label)} {word}</span>', st))
             boss = html.escape(s.boss)
             state = s.flags.get("boss")
             if state == "engaged":
-                parts.append(f'<span style="color:{WARN}">{t("⚔ {boss} 전투 중", boss=boss)}</span>')
+                fight.append((f'<span style="color:{WARN}">{t("⚔ {boss} 전투 중", boss=boss)}</span>', state))
             elif state == "killed":
-                parts.append(f'<span style="color:{OK}">{t("✓ {boss} 처치", boss=boss)}</span>')
+                fight.append((f'<span style="color:{OK}">{t("✓ {boss} 처치", boss=boss)}</span>', state))
             elif state == "died":
-                parts.append(f'<span style="color:{WARN}">{t("☠ {boss}에게 사망", boss=boss)}</span>')
+                fight.append((f'<span style="color:{WARN}">{t("☠ {boss}에게 사망", boss=boss)}</span>', state))
+            if fight:  # 모두 처치했으면 초록 띠, 아니면 빨강
+                done = all(st == "killed" for _, st in fight)
+                _band(self.step_boss, OK if done else WARN, OK if done else WARN)
+                self.step_boss.setText(" · ".join(h for h, _ in fight))
+                self.step_boss.setVisible(True)
             gifts = [html.escape(r.slot.brief) + (f' <span style="color:{DIM}">{t("· 추천: {tip}", tip=html.escape(r.slot.tip))}</span>' if r.slot.tip else "")
                      for r in rewards if not r.done and r.slot.on(step.zone, step.text)]
             passive = [src for src in self.passive_sources if src.on(step.zone, step.text)]
