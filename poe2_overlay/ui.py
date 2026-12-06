@@ -346,7 +346,8 @@ class Overlay(QWidget):
                item_msg: str = "", gems=None, gem_names=None, gem_card: bool = False,
                item_color: str = ACCENT, endgame=None, price_msg: str = "", price_color: str = ACCENT,
                price_tools: tuple = (), price_head: str = "", gear_card: Optional[tuple] = None,
-               build_card: Optional[tuple] = None, gear_line: str = "") -> None:
+               build_card: Optional[tuple] = None, gear_line: str = "",
+               key_hint: str = "") -> None:
         rewards = rewards or []
         self._render_gems(gems, gem_names, hidden=gem_card)
         # 알림 창 카드: 순서 고정 (알림 → 아이템 비교 → 젬 → 정규식)
@@ -505,6 +506,8 @@ class Overlay(QWidget):
             foot.append(notice)
         if self.click_through:
             foot.append(t("🔒 클릭 통과 중 (Ctrl+Alt+T 해제)"))
+        if key_hint:
+            foot.append(f'<span style="color:#6f685c">{key_hint}</span>')
         self.foot_lbl.setText("<br>".join(foot))
         self.foot_lbl.setVisible(bool(foot))
         self._fit()

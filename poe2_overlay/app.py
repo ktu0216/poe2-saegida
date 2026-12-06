@@ -523,7 +523,8 @@ class Controller:
                             gems, self.gem_names, self.show_gem_card, self.item_color, endgame=eg,
                             price_msg=self.price_msg, price_color=self.price_color, price_tools=self.price_tools,
                             price_head=self.price_head, gear_card=self.gear_card, build_card=self.build_card,
-                            gear_line=self._gear_line(snap, bool(snap.flags.get("soon")) and snap.in_step_zone))
+                            gear_line=self._gear_line(snap, bool(snap.flags.get("soon")) and snap.in_step_zone),
+                            key_hint=self._key_hint())
 
     def pick_regex(self, c, snap, gems):
         """상점 정규식: 빌드 이름이 맞는 규칙 > 빌드 스킬로 만든 자동 > 직업 규칙 > 장비·저항만으로 만든 자동."""
@@ -548,6 +549,20 @@ class Controller:
         g = self._gear_state(snap)
         low = [e for e in gearcheck.ELEMENTS if g.res.get(e, 0) < gearcheck.RES_CAP] if g and not g.missing else []
         return auto_rule(self.log_lang, kinds, weapons, low)
+
+    def _key_hint(self) -> str:
+        """패널 맨 아래 흐린 한 줄: 기본 단축키 (클릭 통과가 아닐 때도 무엇을 누르는지 보이게) + 컨트롤러 메뉴."""
+        if not self.settings.get("key_hint", True):
+            return ""
+        k = lambda name: HOTKEYS[name].replace("Ctrl+Alt+", "")
+        parts = [t("←→ 단계")]
+        if not self.overlay.click_through:  # 켜져 있으면 🔒 줄에 이미 있다
+            parts.append(f"{k('click_through')} " + t("클릭 통과"))
+        parts += [f"{k('toggle')} " + t("숨기기"), f"{k('rewards')} " + t("보상"), f"{k('gems')} " + t("젬")]
+        line = "⌨ Ctrl+Alt + " + " · ".join(parts)
+        if self.settings.get("gamepad", False):
+            line += " · " + t("🎮 R3 두 번: 메뉴")
+        return line
 
     def _gear_line(self, snap, soon: bool = False) -> str:
         """패널에 늘 보이는 장비 한 줄: 모자란 저항·남은 등록 칸 (장비를 하나라도 등록한 캐릭터만)."""
@@ -1705,6 +1720,7 @@ class Controller:
 
         for key, text in (("boss_compact", "보스전 간단 모드 (한 줄)"), ("tab_hint", "보스전 시작 시 Tab → 미니맵 안내"),
                           ("zone_tips", "지역 길 찾기 메모 (🧭)"), ("gear_line", "패널에 모자란 저항 표시 (🛡)"),
+                          ("key_hint", "패널 아래 단축키 안내 (⌨)"),
                           ("auto_regex", "빌드·저항으로 상점 정규식 자동 만들기"),
                           ("build_zip_watch", "받은 빌드 zip 알림 (다운로드 폴더)")):
             act = QAction(t(text), m, checkable=True)

@@ -234,6 +234,11 @@ EN: dict[str, str] = {
     "🛡 등록 {done}/{need} · 남은 칸: {slots}": "🛡 Registered {done}/{need} · left: {slots}",
     "🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다": "🛡 All {need} slots registered — resistance totals are complete",
     "패널에 모자란 저항 표시 (🛡)": "Show low resistances on the panel (🛡)",
+    "패널 아래 단축키 안내 (⌨)": "Shortcut hint under the panel (⌨)",
+    "←→ 단계": "←→ step",
+    "클릭 통과": "click-through",
+    "보상": "rewards",
+    "🎮 R3 두 번: 메뉴": "🎮 R3 twice: menu",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",
     "🎮 컨트롤러 조작 (R3 두 번 → 오른쪽 스틱)": "🎮 Controller controls (double-tap R3 → right stick)",
     "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 R3 두 번으로 메뉴 (오른쪽 스틱으로 고르기·실행)":
