@@ -739,7 +739,7 @@ class PadMenu(QWidget):
                 rows.append(f'<div style="color:#14110d;background-color:{ACCENT};font-weight:bold">&nbsp;▶ {html.escape(text)}&nbsp;</div>')
             else:
                 rows.append(f'<div style="color:{DIM}">&nbsp;&nbsp;&nbsp;{html.escape(text)}</div>')
-        foot = f'<div style="color:{DIM};font-size:small;margin-top:4px">{t("떼면 실행 · 계속 누르면 다음")}</div>'
+        foot = f'<div style="color:{DIM};font-size:small;margin-top:4px">{t("오른쪽 스틱 ↑↓ 고르기 · → 실행 · ← 닫기")}</div>'
         self.label.setText(f'<div style="color:{ACCENT};font-weight:bold">🎮 {t("컨트롤러 메뉴")}</div>' + "".join(rows) + foot)
         self.adjustSize()
         self.move(pos)

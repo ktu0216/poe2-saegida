@@ -208,7 +208,9 @@ class Controller:
         self._dl_timer.timeout.connect(self.check_downloads)
         self._dl_timer.start(5000)
         # 🎮 컨트롤러 조합 (읽기만): 켜져 있으면 30Hz, 꺼져 있으면 연결 안내용으로 2초에 한 번
-        self.pad = Gamepad(self.on_pad_menu, self.on_pad_pick, items=self._pad_items)
+        self.pad = Gamepad(self.on_pad_show, lambda: self.pad_menu.hide(), self.on_pad_run,
+                           hidden=lambda: not self.overlay.isVisible())
+        self._pad_pids: tuple = (0.0, set())  # (확인 시각, 게임 pid) — 30Hz 마다 프로세스 목록을 보지 않게
         self.pad_menu = PadMenu(int(self.settings.get("font_size", 13)))
         self._pad_timer = QTimer()
         self._pad_timer.timeout.connect(self.tick_pad)
@@ -659,13 +661,19 @@ class Controller:
             self._pad_timer.stop()
             return
         if self.settings.get("gamepad", False):
+            now = time.monotonic()
+            if now - self._pad_pids[0] > 2.0:
+                self._pad_pids = (now, set(game_pids()))
+            if foreground_pid() not in self._pad_pids[1]:  # 게임 창이 앞에 있을 때만 (다른 프로그램에서 패드를 쓰는 경우)
+                self.pad.menu.close()
+                return
             self.pad.poll()
             return
         self.pad.reader.buttons()  # 꺼져 있을 때는 연결만 확인 → 처음 한 번 안내
         if self.pad.reader.connected and not self.settings.get("gamepad_hint"):
             self.settings["gamepad_hint"] = True
             config.save_settings(self.settings)
-            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 를 누르고 있는 동안 메뉴 (숨기기·젬·보상·단계)"), 20)
+            self._set_update_msg(t("🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 1초로 메뉴 (오른쪽 스틱으로 고르기·실행)"), 20)
 
     def toggle_gamepad(self) -> None:
         on = not self.settings.get("gamepad", False)
@@ -673,27 +681,16 @@ class Controller:
         config.save_settings(self.settings)
         self._pad_timer.start(33 if on else 2000)
         if on:
-            self._set_update_msg(t("🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)"), 12)
+            self._set_update_msg(t("🎮 L3 + R3 1초: 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기"), 12)
 
-    _PAD_LABELS = {"toggle": "숨기기", "show": "보이기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록",
+    _PAD_LABELS = {"toggle": "숨기기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록",
                    "next": "▶ 다음 단계", "prev": "◀ 이전 단계"}
 
-    def _pad_items(self) -> tuple:
-        """패널을 숨긴 동안은 '보이기' 하나만 — 얼마나 누르든 떼면 다시 보인다."""
-        from .gamepad import MENU
-        return MENU if self.overlay.isVisible() else ("show",)
-
-    def on_pad_menu(self, items: tuple, index: int) -> None:
-        """L3 + R3 를 누르고 있는 동안: 메뉴 창에 항목 전체, 지금 고른 항목 강조 (떼면 실행)."""
-        if foreground_pid() not in game_pids():
-            return
+    def on_pad_show(self, items: tuple, index: int) -> None:
+        """컨트롤러 메뉴 창: 항목 전체, 고른 항목 강조. 메뉴는 열린 채로 (오른쪽 스틱 ↑↓ 고르기, → 실행, ← 닫기)."""
         self.pad_menu.show_items([t(self._PAD_LABELS[k]) for k in items], index, self.overlay.pos())
 
-    def on_pad_pick(self, item: str) -> None:
-        shown = self.pad_menu.isVisible()
-        self.pad_menu.hide()
-        if not shown or foreground_pid() not in game_pids():
-            return
+    def on_pad_run(self, item: str) -> None:
         {"next": lambda: self.step(1), "prev": lambda: self.step(-1), "rewards": self.toggle_rewards,
          "gems": self.toggle_gem_card, "toggle": self.toggle_visible, "show": self.toggle_visible}[item]()
 
@@ -1714,7 +1711,7 @@ class Controller:
             act.setChecked(self.settings.get(key, True))
             act.triggered.connect(lambda _=False, k=key: self.toggle_setting(k))
             m.addAction(act)
-        gp = QAction(t("🎮 컨트롤러 조작 (L3 + R3 길게)"), m, checkable=True)
+        gp = QAction(t("🎮 컨트롤러 조작 (L3 + R3 1초 → 오른쪽 스틱)"), m, checkable=True)
         gp.setChecked(self.settings.get("gamepad", False))
         gp.setEnabled(self.pad.reader.available)
         gp.triggered.connect(self.toggle_gamepad)

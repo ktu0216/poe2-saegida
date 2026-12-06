@@ -95,7 +95,7 @@ On the first run it reads your whole log, so earlier characters' progress and sp
 | `Ctrl+Alt+H` | Hide / show |
 | `Ctrl+Alt+A` | Auto-hide when the game is not focused |
 | `Ctrl+Alt+↑` / `↓` | Opacity |
-| 🎮 Hold L3 + R3 | Controller menu window: the highlight moves through hide · gem card · rewards · next/previous step while held, release to run (Right-click → Controller controls) |
+| 🎮 L3 + R3 1 s → right stick | Controller menu: ↑↓ choose · → run · ← close (next/previous step, gem card, rewards, hide — Right-click → Controller controls) |
 
 Hover the panel to get `◀ ▶ 🏆 💎 🛡 ⚙` icons in the top-right corner (🛡 gear check). Right-click opens the full menu.
 If a key clashes with another program, another key is used automatically — see [Manual 13. Hotkeys and menu](docs/MANUAL.en.md#13-hotkeys-and-menu) for the full list.

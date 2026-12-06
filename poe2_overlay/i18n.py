@@ -235,15 +235,14 @@ EN: dict[str, str] = {
     "🛡 장비 {need}칸 모두 등록 — 저항 합계가 정확합니다": "🛡 All {need} slots registered — resistance totals are complete",
     "패널에 모자란 저항 표시 (🛡)": "Show low resistances on the panel (🛡)",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",
-    "🎮 컨트롤러 조작 (L3 + R3 길게)": "🎮 Controller controls (hold L3 + R3)",
-    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 를 누르고 있는 동안 메뉴 (숨기기·젬·보상·단계)":
-        "🎮 Controller connected — Right-click → Controller controls: hold L3 + R3 for a menu (hide, gems, rewards, steps)",
-    "🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)":
-        "🎮 Hold L3 + R3 for 1 s for a menu — keep holding for the next item, release to run it (hide, gem card, rewards, next/previous step)",
+    "🎮 컨트롤러 조작 (L3 + R3 1초 → 오른쪽 스틱)": "🎮 Controller controls (L3 + R3 for 1 s → right stick)",
+    "🎮 컨트롤러 연결됨 — 우클릭 → 컨트롤러 조작을 켜면 L3 + R3 1초로 메뉴 (오른쪽 스틱으로 고르기·실행)":
+        "🎮 Controller connected — Right-click → Controller controls: L3 + R3 for 1 s opens a menu (right stick to choose and run)",
+    "🎮 L3 + R3 1초: 메뉴 열기 — 오른쪽 스틱 ↑↓ 고르기 · → 실행 (여러 번 가능) · ← 닫기":
+        "🎮 L3 + R3 for 1 s: open the menu — right stick ↑↓ choose · → run (repeatable) · ← close",
     "숨기기": "Hide",
-    "보이기": "Show",
     "컨트롤러 메뉴": "Controller menu",
-    "떼면 실행 · 계속 누르면 다음": "Release to run · keep holding for the next",
+    "오른쪽 스틱 ↑↓ 고르기 · → 실행 · ← 닫기": "Right stick ↑↓ choose · → run · ← close",
     "POE2 새기다 컨트롤러 메뉴": "POE2 Saegida controller menu",
     "💎 젬 카드": "💎 Gem card",
     "🏆 보상·기록": "🏆 Rewards & splits",

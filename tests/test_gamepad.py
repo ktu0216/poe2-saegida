@@ -1,73 +1,70 @@
-from poe2_overlay.gamepad import CYCLE_SECONDS, HOLD_SECONDS, L3, MENU, R3, Combos, Controller
+from poe2_overlay.gamepad import HOLD_SECONDS, IDLE_CLOSE, L3, MENU, R3, REPEAT_DELAY, Combos, Menu
 
 BOTH = L3 | R3
-RIGHT = 0x0008
+FULL = 30000
 
 
-def test_short_press_does_nothing():
-    # 빠르게 같이 누르기는 게임의 '아이템 설명창' — 오버레이는 아무것도 하지 않는다
+def test_chord_fires_once_after_one_second_and_short_press_does_nothing():
     c = Combos()
-    assert c.feed(BOTH, 0.0) == [] and c.feed(BOTH, 0.5) == [] and c.feed(0, 0.6) == []
-    assert c.feed(R3 | RIGHT, 0.7) == [] and c.feed(RIGHT, 0.8) == []  # R3 + D-패드는 물약·커서 → 쓰지 않음
+    assert c.feed(BOTH, 0, 0, 0.0) == [] and c.feed(BOTH, 0, 0, 0.5) == [] and c.feed(0, 0, 0, 0.6) == []
+    assert c.feed(BOTH, 0, 0, 1.0) == [] and c.feed(BOTH, 0, 0, 1.0 + HOLD_SECONDS) == ["chord"]
+    assert c.feed(BOTH, 0, 0, 5.0) == []  # 계속 눌러도 한 번
 
 
-def test_hold_opens_menu_cycles_and_picks_on_release():
+def test_right_stick_directions_with_repeat_only_for_up_down():
     c = Combos()
-    assert c.feed(BOTH, 0.0) == []
-    assert c.feed(BOTH, HOLD_SECONDS) == [("menu", 0)]
-    assert c.feed(BOTH, HOLD_SECONDS + 0.1) == []  # 같은 항목이면 다시 알리지 않는다
-    assert c.feed(BOTH, HOLD_SECONDS + CYCLE_SECONDS) == [("menu", 1)]
-    assert c.feed(R3, HOLD_SECONDS + CYCLE_SECONDS + 0.1) == [("pick", 1)]  # 하나만 떼도 선택
-    assert c.feed(0, 5.0) == []
-    # 한 바퀴 돌면 처음으로
-    c.feed(BOTH, 10.0)
-    assert c.feed(BOTH, 10.0 + HOLD_SECONDS + CYCLE_SECONDS * len(MENU)) == [("menu", 0)]
+    assert c.feed(0, 0, FULL, 0.0) == ["up"]
+    assert c.feed(0, 0, FULL, 0.1) == []
+    assert c.feed(0, 0, FULL, REPEAT_DELAY + 0.01) == ["up"]  # 밀고 있으면 반복
+    assert c.feed(0, 0, 0, 1.0) == []
+    assert c.feed(0, FULL, 0, 1.1) == ["right"] and c.feed(0, FULL, 0, 3.0) == []  # 실행은 한 번 밀 때 한 번
+    assert c.feed(0, 15000, 0, 3.1) == []  # 덜 돌아와도 그대로 (흔들림)
+    assert c.feed(0, 0, 0, 3.2) == [] and c.feed(0, FULL, 0, 3.3) == ["right"]
+    assert c.feed(0, -FULL, 2000, 4.0) == ["left"]
 
 
-def test_one_second_hold_still_toggles_visibility():
-    c = Combos()
-    c.feed(BOTH, 0.0)
-    c.feed(BOTH, 1.0)
-    assert c.feed(0, 1.2) == [("pick", 0)] and MENU[0] == "toggle"
+def _menu(hidden=False):
+    log = []
+    m = Menu(lambda items, i: log.append(("show", items[i])), lambda: log.append(("hide",)),
+             lambda item: log.append(("run", item)), lambda: hidden)
+    return m, log
 
 
-def test_controller_reads_and_dispatches():
-    class Fake:
-        seq = [0, BOTH, BOTH, 0]
-        def buttons(self):
-            return self.seq.pop(0)
-    menu, pick = [], []
-    ctl = Controller(lambda items, i: menu.append((items, i)), pick.append, Fake())
-    import poe2_overlay.gamepad as gp
-    times = iter([0.0, 0.1, 1.2, 1.3])
-    real = gp.time.monotonic
-    gp.time.monotonic = lambda: next(times)
-    try:
-        for _ in range(4):
-            ctl.poll()
-    finally:
-        gp.time.monotonic = real
-    assert menu == [(MENU, 0)] and pick == ["toggle"]
+def test_menu_stays_open_to_run_the_same_item_many_times():
+    m, log = _menu()
+    m.handle(["chord"], 0.0)
+    assert m.open and log[-1] == ("show", MENU[0]) == ("show", "next")
+    m.handle(["right"], 0.5)
+    m.handle(["right"], 0.9)  # 다음 단계를 연달아
+    assert [e for e in log if e[0] == "run"] == [("run", "next"), ("run", "next")] and m.open
+    m.handle(["down"], 1.0)
+    assert log[-1] == ("show", "prev")
+    m.handle(["up", "up"], 1.1)
+    assert log[-1] == ("show", MENU[-1])  # 위로 돌면 맨 아래
+    m.handle(["left"], 1.2)
+    assert not m.open and log[-1] == ("hide",)
 
 
-def test_hidden_panel_menu_is_show_only_however_long_you_hold():
-    # 2026-12-06: 숨긴 뒤 길게 누르면 메뉴가 안 보여 '젬 카드'가 골라져 다시 보이지 않았다
-    class Fake:
-        seq = [0, BOTH, BOTH, BOTH, 0]
-        def buttons(self):
-            return self.seq.pop(0)
-    menu, pick = [], []
-    ctl = Controller(lambda items, i: menu.append(items[i]), pick.append, Fake(), items=lambda: ("show",))
-    import poe2_overlay.gamepad as gp
-    times = iter([0.0, 0.1, 1.2, 3.5, 3.6])
-    real = gp.time.monotonic
-    gp.time.monotonic = lambda: next(times)
-    try:
-        for _ in range(5):
-            ctl.poll()
-    finally:
-        gp.time.monotonic = real
-    assert set(menu) == {"show"} and pick == ["show"]
+def test_menu_ignores_stick_while_closed_and_closes_when_idle_or_hidden():
+    m, log = _menu()
+    m.handle(["right", "down"], 0.0)
+    assert log == []  # 메뉴가 닫혀 있으면 오른쪽 스틱은 게임 것
+    m.handle(["chord"], 1.0)
+    m.handle([], 1.0 + IDLE_CLOSE + 0.1)
+    assert not m.open and log[-1] == ("hide",)
+    m.handle(["chord"], 20.0)
+    m.index = MENU.index("toggle")
+    m.handle(["right"], 20.5)
+    assert ("run", "toggle") in log and not m.open  # 숨기면 메뉴도 닫힌다
+    m.handle(["chord"], 30.0)
+    m.handle(["chord"], 31.0)
+    assert not m.open  # 열린 상태에서 다시 길게 = 닫기
+
+
+def test_hidden_panel_chord_shows_directly():
+    m, log = _menu(hidden=True)
+    m.handle(["chord"], 0.0)
+    assert log == [("run", "show")] and not m.open
 
 
 def test_app_controller_is_not_shadowed_by_gamepad():

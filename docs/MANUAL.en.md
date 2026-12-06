@@ -240,9 +240,33 @@ The right-click menu (or ⚙) also has character, mode and build selection, comp
 
 Playing on a controller? Turn on Right-click → **🎮 Controller controls** (a hint appears the first time one is connected). The controller is only read; nothing is sent to the game. It only acts while the game window is in front.
 
-**Hold L3 + R3 (both stick clicks) for 1 s to open the controller menu window.** It lists Hide · 💎 Gem card · 🏆 Rewards & splits · ▶ Next step · ◀ Previous step, and the highlight moves to the next item every 0.8 s while you hold. **Release when the item you want is highlighted.** Releasing before 1 s does nothing.
+**Hold L3 + R3 (both stick clicks) for 1 s to open the controller menu; it stays open after you let go.**
 
-- While the panel is hidden the menu only has **Show**, so releasing at any point brings it back.
+| Right stick | Action |
+|---|---|
+| ↑ / ↓ | Choose (▶ Next step · ◀ Previous step · 💎 Gem card · 🏆 Rewards & splits · Hide) |
+| → | Run — the menu stays open, so you can skip several steps |
+| ← | Close (or L3 + R3 for 1 s, or 8 s of no input) |
+
+- While the menu is closed the right stick belongs to the game as usual. While it is open, in the game view only your character's facing changes (in the inventory it moves the cursor, so close the inventory first).
+- While the panel is hidden, L3 + R3 for 1 s shows it again right away.
+- The game receives the same input, so only harmless inputs are used. The D-pad drinks flasks / moves the inventory cursor, so it is not used.
+
+- Reads Xbox-style (XInput) controllers. Connect 8BitDo pads etc. in PC (X-input) mode, by 2.4G receiver or by cable; Bluetooth Switch mode is not recognised by the game either.
+- For item compare, price check and gear registration, select the item with the controller and press `Ctrl+C` on the keyboard. Paste the regex with `Ctrl+V`.
+
+## 14. Files
+
+| File | Contents |
+|---|---|
+| `%APPDATA%\poe2-saegida\settings.json` | Settings (position, opacity, language, build per character …) |
+| `%APPDATA%\poe2-saegida\progress.json` | Per-character progress, rewards, splits, gear, endgame log, and how far the log was read |
+| `%APPDATA%\poe2-saegida\overlay.log` | Start/stop and errors |
+| `guides\*.json`, `guides\*.csv` | Guide, boss, reward and zone tip data (`_ko` / `_en`) |
+
+Deleting `progress.json` makes the next start re-read the whole log (values that are not in the log, like saved gear, are lost).
+
+## 15. Troubleshooting
 
 | Problem | Fix |
 |---|---|
