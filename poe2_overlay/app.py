@@ -26,7 +26,7 @@ from .builds import (GemNames, apply_import, families, family_files, family_for_
                      name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
-from .gamepad import Controller
+from .gamepad import Controller as Gamepad
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import RewardTable, load_passive_sources
@@ -208,7 +208,7 @@ class Controller:
         self._dl_timer.timeout.connect(self.check_downloads)
         self._dl_timer.start(5000)
         # 🎮 컨트롤러 조합 (읽기만): 켜져 있으면 30Hz, 꺼져 있으면 연결 안내용으로 2초에 한 번
-        self.pad = Controller(self.on_pad)
+        self.pad = Gamepad(self.on_pad)
         self._pad_timer = QTimer()
         self._pad_timer.timeout.connect(self.tick_pad)
         self._pad_timer.start(33 if self.settings.get("gamepad", False) else 2000)

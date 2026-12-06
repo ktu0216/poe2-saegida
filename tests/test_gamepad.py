@@ -32,3 +32,9 @@ def test_controller_reads_and_dispatches():
     for _ in range(3):
         ctl.poll()
     assert got == ["next"]
+
+
+def test_app_controller_is_not_shadowed_by_gamepad():
+    # 2026-12-06: app.py 의 Controller 클래스와 이름이 겹쳐 오버레이가 켜지자마자 멈췄다
+    from poe2_overlay import app, gamepad
+    assert app.Gamepad is gamepad.Controller and app.Controller is not gamepad.Controller
