@@ -240,8 +240,11 @@ EN: dict[str, str] = {
         "🎮 Controller connected — Right-click → Controller controls: hold L3 + R3 for a menu (hide, gems, rewards, steps)",
     "🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)":
         "🎮 Hold L3 + R3 for 1 s for a menu — keep holding for the next item, release to run it (hide, gem card, rewards, next/previous step)",
-    "🎮 떼면: {cur}   ·   계속 누르면: {nxt}": "🎮 Release: {cur}   ·   keep holding: {nxt}",
-    "숨기기 / 보이기": "Hide / show",
+    "숨기기": "Hide",
+    "보이기": "Show",
+    "컨트롤러 메뉴": "Controller menu",
+    "떼면 실행 · 계속 누르면 다음": "Release to run · keep holding for the next",
+    "POE2 새기다 컨트롤러 메뉴": "POE2 Saegida controller menu",
     "💎 젬 카드": "💎 Gem card",
     "🏆 보상·기록": "🏆 Rewards & splits",
     "▶ 다음 단계": "▶ Next step",

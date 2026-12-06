@@ -108,14 +108,23 @@ class Reader:
 
 class Controller:
     """읽기 + 조합 판정. poll() 을 30Hz 정도로 부르면
-    on_menu(항목 이름) — 메뉴가 열리거나 항목이 넘어갈 때, on_pick(항목 이름) — 손을 뗐을 때."""
+    on_menu(항목들, 고른 번호) — 메뉴가 열리거나 항목이 넘어갈 때, on_pick(항목 이름) — 손을 뗐을 때.
+    items(): 지금 메뉴 항목 (메뉴를 열 때 정한다 — 패널을 숨긴 동안은 '보이기' 하나만)."""
 
-    def __init__(self, on_menu: Callable[[str], None], on_pick: Callable[[str], None],
-                 reader: Optional[Reader] = None) -> None:
+    def __init__(self, on_menu: Callable[[tuple, int], None], on_pick: Callable[[str], None],
+                 reader: Optional[Reader] = None, items: Callable[[], tuple] = lambda: MENU) -> None:
         self.reader = reader or Reader()
         self.combos = Combos()
-        self.on_menu, self.on_pick = on_menu, on_pick
+        self.on_menu, self.on_pick, self.items = on_menu, on_pick, items
+        self._menu: tuple = MENU
 
     def poll(self) -> None:
-        for kind, i in self.combos.feed(self.reader.buttons(), time.monotonic()):
-            (self.on_menu if kind == "menu" else self.on_pick)(MENU[i])
+        buttons = self.reader.buttons()
+        if self.combos.index < 0 and self.combos.since is not None:  # 메뉴가 열리기 전: 항목을 지금 상태로 정해 둔다
+            self._menu = self.items()
+            self.combos.size = len(self._menu)
+        for kind, i in self.combos.feed(buttons, time.monotonic()):
+            if kind == "menu":
+                self.on_menu(self._menu, i)
+            else:
+                self.on_pick(self._menu[i])

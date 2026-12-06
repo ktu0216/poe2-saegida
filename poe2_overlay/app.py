@@ -31,7 +31,7 @@ from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equi
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import RewardTable, load_passive_sources
 from .tracker import MAX_GAP, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, league_for_mode, parse_ts
-from .ui import Overlay, make_icon
+from .ui import Overlay, PadMenu, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
 RESTARTED = "--restarted"  # 오버레이가 스스로 다시 켠 경우 (언어 변경 등)
@@ -208,7 +208,8 @@ class Controller:
         self._dl_timer.timeout.connect(self.check_downloads)
         self._dl_timer.start(5000)
         # 🎮 컨트롤러 조합 (읽기만): 켜져 있으면 30Hz, 꺼져 있으면 연결 안내용으로 2초에 한 번
-        self.pad = Gamepad(self.on_pad_menu, self.on_pad_pick)
+        self.pad = Gamepad(self.on_pad_menu, self.on_pad_pick, items=self._pad_items)
+        self.pad_menu = PadMenu(int(self.settings.get("font_size", 13)))
         self._pad_timer = QTimer()
         self._pad_timer.timeout.connect(self.tick_pad)
         self._pad_timer.start(33 if self.settings.get("gamepad", False) else 2000)
@@ -674,25 +675,27 @@ class Controller:
         if on:
             self._set_update_msg(t("🎮 L3 + R3 를 1초 누르면 메뉴 — 누르고 있으면 다음 항목, 떼면 실행 (숨기기·젬 카드·보상·다음/이전 단계)"), 12)
 
-    _PAD_LABELS = {"toggle": "숨기기 / 보이기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록", "next": "▶ 다음 단계",
-                   "prev": "◀ 이전 단계"}
+    _PAD_LABELS = {"toggle": "숨기기", "show": "보이기", "gems": "💎 젬 카드", "rewards": "🏆 보상·기록",
+                   "next": "▶ 다음 단계", "prev": "◀ 이전 단계"}
 
-    def on_pad_menu(self, item: str) -> None:
-        """L3 + R3 를 누르고 있는 동안: 지금 고른 항목과 다음 항목을 알림 줄에 (떼면 실행)."""
+    def _pad_items(self) -> tuple:
+        """패널을 숨긴 동안은 '보이기' 하나만 — 얼마나 누르든 떼면 다시 보인다."""
+        from .gamepad import MENU
+        return MENU if self.overlay.isVisible() else ("show",)
+
+    def on_pad_menu(self, items: tuple, index: int) -> None:
+        """L3 + R3 를 누르고 있는 동안: 메뉴 창에 항목 전체, 지금 고른 항목 강조 (떼면 실행)."""
         if foreground_pid() not in game_pids():
             return
-        from .gamepad import MENU
-        nxt = MENU[(MENU.index(item) + 1) % len(MENU)]
-        self.flash = t("🎮 떼면: {cur}   ·   계속 누르면: {nxt}", cur=t(self._PAD_LABELS[item]), nxt=t(self._PAD_LABELS[nxt]))
-        self.refresh()
+        self.pad_menu.show_items([t(self._PAD_LABELS[k]) for k in items], index, self.overlay.pos())
 
     def on_pad_pick(self, item: str) -> None:
-        if foreground_pid() not in game_pids():
+        shown = self.pad_menu.isVisible()
+        self.pad_menu.hide()
+        if not shown or foreground_pid() not in game_pids():
             return
-        self.flash = ""
         {"next": lambda: self.step(1), "prev": lambda: self.step(-1), "rewards": self.toggle_rewards,
-         "gems": self.toggle_gem_card, "toggle": self.toggle_visible}[item]()
-        self.refresh()
+         "gems": self.toggle_gem_card, "toggle": self.toggle_visible, "show": self.toggle_visible}[item]()
 
     def toggle_setting(self, key: str) -> None:
         self.settings[key] = not self.settings.get(key, True)

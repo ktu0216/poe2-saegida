@@ -715,6 +715,38 @@ class _WheelLabel(QLabel):
         e.accept()
 
 
+class PadMenu(QWidget):
+    """🎮 컨트롤러 메뉴 (L3 + R3 를 누르고 있는 동안): 항목 전체를 세로로, 지금 고른 항목을 강조.
+    패널을 숨긴 동안에도 뜬다. 마우스는 통과 (게임 조작을 막지 않게)."""
+
+    def __init__(self, fs: int):
+        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
+                         | Qt.WindowTransparentForInput)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowTitle(t("POE2 새기다 컨트롤러 메뉴"))
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.label = _label(fs, TEXT, wrap=False)
+        self.label.setStyleSheet(f"color:{TEXT};background:rgba(14,12,10,235);border:2px solid {ACCENT};"
+                                 "border-radius:6px;padding:8px 14px")
+        lay.addWidget(self.label)
+
+    def show_items(self, labels: list[str], index: int, pos: QPoint) -> None:
+        rows = []
+        for i, text in enumerate(labels):
+            if i == index:
+                rows.append(f'<div style="color:#14110d;background-color:{ACCENT};font-weight:bold">&nbsp;▶ {html.escape(text)}&nbsp;</div>')
+            else:
+                rows.append(f'<div style="color:{DIM}">&nbsp;&nbsp;&nbsp;{html.escape(text)}</div>')
+        foot = f'<div style="color:{DIM};font-size:small;margin-top:4px">{t("떼면 실행 · 계속 누르면 다음")}</div>'
+        self.label.setText(f'<div style="color:{ACCENT};font-weight:bold">🎮 {t("컨트롤러 메뉴")}</div>' + "".join(rows) + foot)
+        self.adjustSize()
+        self.move(pos)
+        self.show()
+        self.raise_()
+
+
 class Toast(QWidget):
     """가이드 패널 바로 아래(공간이 없으면 위)에 붙는 알림 창. 카드(머리글+본문)를 위아래로 쌓는다."""
     link = Signal(str)  # 카드 안 링크 (시세: 조건 켜고 끄기 f:N / o:status, 거래소 열기 http…)

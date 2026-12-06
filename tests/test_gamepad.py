@@ -37,7 +37,7 @@ def test_controller_reads_and_dispatches():
         def buttons(self):
             return self.seq.pop(0)
     menu, pick = [], []
-    ctl = Controller(menu.append, pick.append, Fake())
+    ctl = Controller(lambda items, i: menu.append((items, i)), pick.append, Fake())
     import poe2_overlay.gamepad as gp
     times = iter([0.0, 0.1, 1.2, 1.3])
     real = gp.time.monotonic
@@ -47,7 +47,27 @@ def test_controller_reads_and_dispatches():
             ctl.poll()
     finally:
         gp.time.monotonic = real
-    assert menu == ["toggle"] and pick == ["toggle"]
+    assert menu == [(MENU, 0)] and pick == ["toggle"]
+
+
+def test_hidden_panel_menu_is_show_only_however_long_you_hold():
+    # 2026-12-06: 숨긴 뒤 길게 누르면 메뉴가 안 보여 '젬 카드'가 골라져 다시 보이지 않았다
+    class Fake:
+        seq = [0, BOTH, BOTH, BOTH, 0]
+        def buttons(self):
+            return self.seq.pop(0)
+    menu, pick = [], []
+    ctl = Controller(lambda items, i: menu.append(items[i]), pick.append, Fake(), items=lambda: ("show",))
+    import poe2_overlay.gamepad as gp
+    times = iter([0.0, 0.1, 1.2, 3.5, 3.6])
+    real = gp.time.monotonic
+    gp.time.monotonic = lambda: next(times)
+    try:
+        for _ in range(5):
+            ctl.poll()
+    finally:
+        gp.time.monotonic = real
+    assert set(menu) == {"show"} and pick == ["show"]
 
 
 def test_app_controller_is_not_shadowed_by_gamepad():
