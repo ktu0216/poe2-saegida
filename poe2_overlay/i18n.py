@@ -237,6 +237,8 @@ EN: dict[str, str] = {
     "패널 아래 단축키 안내 (⌨)": "Shortcut hint under the panel (⌨)",
     "←→ 단계": "←→ step",
     "클릭 통과": "click-through",
+    "통과 끄기": "click-through off",
+    "숨김": "hide",
     "보상": "rewards",
     "🎮 R3 두 번: 메뉴": "🎮 R3 twice: menu",
     "빌드·저항으로 상점 정규식 자동 만들기": "Build vendor regex from your build and resistances",

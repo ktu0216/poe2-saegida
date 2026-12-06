@@ -504,10 +504,10 @@ class Overlay(QWidget):
                 self.reward_lbl.setVisible(True)
         if notice:
             foot.append(notice)
-        if self.click_through:
+        if key_hint:  # 클릭 통과 상태도 이 줄 맨 앞 🔒 로
+            foot.append(f'<span style="color:#8a8272">{key_hint}</span>')
+        elif self.click_through:
             foot.append(t("🔒 클릭 통과 중 (Ctrl+Alt+T 해제)"))
-        if key_hint:
-            foot.append(f'<span style="color:#6f685c">{key_hint}</span>')
         self.foot_lbl.setText("<br>".join(foot))
         self.foot_lbl.setVisible(bool(foot))
         self._fit()

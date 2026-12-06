@@ -555,14 +555,14 @@ class Controller:
         if not self.settings.get("key_hint", True):
             return ""
         k = lambda name: HOTKEYS[name].replace("Ctrl+Alt+", "")
-        parts = [t("←→ 단계")]
-        if not self.overlay.click_through:  # 켜져 있으면 🔒 줄에 이미 있다
-            parts.append(f"{k('click_through')} " + t("클릭 통과"))
-        parts += [f"{k('toggle')} " + t("숨기기"), f"{k('rewards')} " + t("보상"), f"{k('gems')} " + t("젬")]
-        line = "⌨ Ctrl+Alt + " + " · ".join(parts)
-        if self.settings.get("gamepad", False):
-            line += " · " + t("🎮 R3 두 번: 메뉴")
-        return line
+        ct = self.overlay.click_through  # 켜져 있으면 🔒 줄 대신 이 줄 하나로 (패널 한 줄 아끼기)
+        parts = [f"{k('click_through')} " + t("통과 끄기" if ct else "클릭 통과"), t("←→ 단계"),
+                 f"{k('toggle')} " + t("숨김")]
+        if self.settings.get("gamepad", False):  # 보상·젬은 컨트롤러 메뉴에 있다 → 한 줄에 들어가게
+            parts.append(t("🎮 R3 두 번: 메뉴"))
+        else:
+            parts += [f"{k('rewards')} " + t("보상"), f"{k('gems')} " + t("젬")]
+        return ("🔒 " if ct else "⌨ ") + "Ctrl+Alt + " + " · ".join(parts)
 
     def _gear_line(self, snap, soon: bool = False) -> str:
         """패널에 늘 보이는 장비 한 줄: 모자란 저항·남은 등록 칸 (장비를 하나라도 등록한 캐릭터만)."""
