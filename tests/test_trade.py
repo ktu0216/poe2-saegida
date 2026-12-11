@@ -282,3 +282,19 @@ def test_search_url_reflects_current_filters():
     assert url.startswith("https://poe.kakaogames.com/trade2/search/poe2/HC%20Forbidden%20Rites?q=")
     body = _json.loads(_up.unquote(url.split("?q=", 1)[1]))
     assert "req_filters" not in body["query"]["filters"] and body["sort"] == {"price": "asc"}
+
+
+def test_trade_data_cache_refetched_after_patch(tmp_path):
+    # 2026-12-12 1.0: 패치 직전에 받은 거래소 데이터(옵션·젬 목록)를 하루 동안 쓰지 않게
+    import os, time
+    from poe2_overlay.trade import DATA_KINDS, TradeData
+    for kind in DATA_KINDS:
+        p = tmp_path / f"kakao_{kind}.json"
+        p.write_text('{"result": []}', encoding="utf-8")
+        os.utime(p, (time.time() - 3600, time.time() - 3600))  # 한 시간 전 (하루 안)
+    calls = []
+    fetch = lambda url: calls.append(url) or b'{"result": []}'
+    TradeData.load(tmp_path, "kakao", fetch=fetch)
+    assert calls == []  # 패치 전이면 캐시 그대로
+    TradeData.load(tmp_path, "kakao", fetch=fetch, since=time.time() - 60)
+    assert len(calls) == len(DATA_KINDS)  # 패치를 본 뒤면 다시 받는다

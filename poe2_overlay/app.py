@@ -183,6 +183,10 @@ class Controller:
         # 거래소: 카카오 클라이언트면 카카오 거래소, 아니면 국제 거래소
         self.realm = "kakao" if self.log_path and "kakao" in self.log_path.name.lower() else "ggg"
         self.trade_data: dict[tuple[str, str], TradeData] = {}  # (거래소, 아이템 문구 언어)
+        # 이 기능 전에 1.0 을 본 설정: 한 번은 거래소 데이터를 다시 받게 (패치 직전에 받아 둔 캐시가 하루 동안 쓰이지 않게)
+        if self.settings.get("game_version") and "game_version_at" not in self.settings:
+            self.settings["game_version_at"] = time.time()
+            config.save_settings(self.settings)
         self._price_query = self._price_res = self._price_data = None  # 마지막 시세 (조건 바꿔 다시 찾기·다시 보기)
         self._price_league, self._price_lang = "", "ko"
         self._price_ssf, self._price_mode = False, ""
@@ -470,6 +474,8 @@ class Controller:
         v = patch_version(line)
         if v and v != self.settings.get("game_version"):
             self.settings["game_version"] = v
+            self.settings["game_version_at"] = time.time()  # 이전에 받은 거래소 데이터(옵션·젬 목록)는 다시 받는다
+            self.trade_data.clear()
             if save:
                 config.save_settings(self.settings)
                 self._apply_campaign()
@@ -959,7 +965,8 @@ class Controller:
         def work():
             try:
                 key = (realm, text_lang)
-                data = self.trade_data.get(key) or TradeData.load(config.APP_DIR / "trade", realm, text_lang)
+                data = self.trade_data.get(key) or TradeData.load(config.APP_DIR / "trade", realm, text_lang,
+                                                                  since=self.settings.get("game_version_at", 0.0))
                 self.trade_data[key] = data
                 q = make_query(data)
                 if q.unsupported:

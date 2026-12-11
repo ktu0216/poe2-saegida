@@ -159,14 +159,16 @@ class TradeData:
 
     @classmethod
     def load(cls, folder: Path, realm: str, text_lang: str = "",
-             fetch: Optional[Callable[[str], bytes]] = None) -> "TradeData":
+             fetch: Optional[Callable[[str], bytes]] = None, since: float = 0.0) -> "TradeData":
         """하루 지난 캐시는 다시 받는다. 받기에 실패하면 예전 캐시라도 쓴다.
+        since: 이 시각(게임 패치를 처음 본 때) 전에 받은 캐시도 다시 받는다 — 패치로 옵션·젬이 바뀌므로.
         text_lang="en" 이고 카카오면 영어 문구용으로 국제 거래소 데이터도 받는다."""
         def get(r: str) -> dict:
             out = {}
             for kind in DATA_KINDS:
                 path = folder / f"{r}_{kind}.json"
-                fresh = path.exists() and time.time() - path.stat().st_mtime < DATA_TTL
+                fresh = (path.exists() and time.time() - path.stat().st_mtime < DATA_TTL
+                         and path.stat().st_mtime >= since)
                 if not fresh:
                     try:
                         path.write_bytes((fetch or _http_get)(f"{REALMS[r]}/api/trade2/data/{kind}"))
