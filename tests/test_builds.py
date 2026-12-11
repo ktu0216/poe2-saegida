@@ -220,3 +220,21 @@ def test_patch_version_and_outdated_builds():
     assert patch_version("Web root: https://x/patch/1.0.0.3/") == "1.0.0"
     assert patch_version("Queue file to download: x") == ""
     assert outdated("0.5.5", "1.0.0") and not outdated("0.5", "0.5.5") and not outdated("0.5.5", "")
+
+
+def test_1_0_mobalytics_files():
+    # 2026-12-12 Mobalytics 1.0 빌드: Fubgun "lvl  6-14"(두 칸), Ronarray 는 전직을 'master-at-arms' 로
+    from poe2_overlay.builds import game_ascendancy, stage_label
+    assert stage_label("lvl  6-14") == ((0, 6, 1), "Lv 6-14")
+    assert stage_label("Level 52-65 (Act 5, 6)")[1] == "Lv 52-65"
+    assert game_ascendancy("master-at-arms") == "Duelist1" and game_ascendancy("Shadow2") == "Shadow2"
+    assert game_ascendancy("infiltrator") == "Shadow2" and game_ascendancy("unknown-thing") == "unknown-thing"
+
+
+def test_patch_note_gem_names_fill_new_skills_only():
+    from pathlib import Path
+    from poe2_overlay.builds import GemNames
+    g = Path(__file__).resolve().parent.parent / "guides"
+    gn = GemNames.load(None, g / "gem_names_ko.json", g / "gem_names_trade.json", g / "gem_ids_pob.json")
+    assert gn("Metadata/Items/Gems/SkillGemCobraLash") == "코브라 채찍"
+    assert gn("Metadata/Items/Gems/SkillGemShroud").endswith("(한글명 미확인)")  # 짝이 확실하지 않으면 그대로

@@ -74,8 +74,8 @@ class BuildFile:
         if s.startswith("act"):
             nums = [int(n) for n in re.findall(r"\d+", s.split("(")[0])]
             out = {f"액트 {n}" for n in range(min(nums), max(nums) + 1)} if nums else set()
-            if "endgame" in s:
-                out |= {"막간 1", "막간 2", "막간 3", "엔드게임"}
+            if "endgame" in s:  # "Act 4 to Endgame": 1.0 은 액트 5·6, 0.x 는 막간까지
+                out |= {f"액트 {n}" for n in range(max(nums or [1]), 7)} | {"막간 1", "막간 2", "막간 3", "엔드게임"}
             return out
         if s.startswith("interlude"):
             return {"막간 1", "막간 2", "막간 3"}
@@ -114,13 +114,13 @@ def load_build(path: Path) -> Optional[BuildFile]:
     if n := _NUMBERED.match(name.replace("�", "").strip()):
         fam = n["family"].strip()
         gems = _gems(d)
-        return BuildFile(path, name, d.get("ascendancy", ""), _numbered_stage(n["stage"]), fam, gems, fam)
+        return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), _numbered_stage(n["stage"]), fam, gems, fam)
     m = _STAGE.match(name)
     stage, rest = (m["stage"], m["rest"]) if m else ("", name)
     gems = _gems(d)
     rest = rest.replace("�", "").strip()  # 게임이 잘라 저장한 파일 이름의 깨진 글자
     name = name.replace("�", "").strip()
-    return BuildFile(path, name, d.get("ascendancy", ""), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest)
+    return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest)
 
 
 def _gems(d: dict) -> list[Gem]:
@@ -278,7 +278,7 @@ def _variant(name: str, title: str) -> str:
 
 def stage_label(variant: str) -> tuple[tuple, str]:
     """원래 구간 이름 → (정렬 순서, 한국어 구간 이름). 한국어 이름은 _numbered_stage 가 다시 읽을 수 있는 말로."""
-    s = variant.strip()
+    s = " ".join(variant.split())  # "lvl  6-14" (Fubgun 1.0: 띄어쓰기 두 칸) → 레벨 구간으로 읽히게
     low = s.lower()
     if m := re.match(r"^act (\d+)(?: ?(?:&|-|~|to) ?(\d+))?", low):
         a, b = int(m[1]), int(m[2]) if m[2] else None
@@ -315,7 +315,18 @@ def suggest_family(title: str) -> str:
     t = _VERSION.sub("", title).strip(" -")
     t = re.split(r"\s+-\s+|\s*\((?:level|lvl)[^)]*\)", t, maxsplit=1, flags=re.IGNORECASE)[0]
     t = re.sub(r"\s*(league ?starter|leveling guide|levelling|leveling|starter)\b.*$", "", t, flags=re.IGNORECASE)
-    return t.strip(" -") or title.strip()
+    return " ".join(t.split()).strip(" -") or title.strip()
+
+
+def game_ascendancy(value: str) -> str:
+    """빌드 파일의 전직 값 → 게임 ID. Mobalytics 1.0 일부 파일은 'master-at-arms' 처럼 웹 주소 이름을 넣는다
+    (같은 사이트의 다른 빌드는 'Shadow2'). 게임 ID 면 그대로."""
+    from .tracker import ASCENDANCY_EN
+    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    for gid, name in ASCENDANCY_EN.items():
+        if slug == re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"):
+            return gid
+    return value
 
 
 def read_bundle(path: Path) -> ImportPlan:
@@ -334,8 +345,10 @@ def read_bundle(path: Path) -> ImportPlan:
             d = json.loads(b.decode("utf-8-sig"))
         except (ValueError, UnicodeDecodeError):
             continue
-        if not isinstance(d, dict) or "skills" not in d:
+        if not isinstance(d, dict) or not ("skills" in d or d.get("passives")):  # 패시브만 있는 구간도 (엔드 트리)
             continue
+        if d.get("ascendancy"):
+            d["ascendancy"] = game_ascendancy(d["ascendancy"])
         name = d.get("name") or Path(fname).stem
         var = _variant(name, title if path.suffix.lower() == ".zip" else "")
         key, label = stage_label(var)
@@ -466,6 +479,7 @@ class GemNames:
         self.trade: dict[str, str] = {}  # 거래소: 표시 영어 이름(등급 포함) → 한국어
         self.ids: dict[str, str] = {}  # 내부 이름 → 표시 영어 이름
         self.names: dict[str, str] = {}  # 게임에서 확인한 한국어 (소문자 영어 키)
+        self.patch: dict[str, str] = {}  # 패치 노트 이름 (거래소에 아직 없는 새 스킬, 영어 짝은 추정)
         self.pob: dict[str, dict] = {}  # 내부 ID 끝부분 → {"name": 표시 영어 이름(등급 포함), "spirit": bool}
         self.unknown_mark = ""  # 한국어 이름을 모를 때 영어 이름 뒤에 붙일 표시
 
@@ -491,6 +505,7 @@ class GemNames:
         ov = cls._read(overrides)
         names.ids = {k.lower(): v for k, v in (ov.get("ids") or {}).items()}
         names.names = {k.lower(): v for k, v in (ov.get("names") or {}).items()}
+        names.patch = {k.lower(): v for k, v in (ov.get("patch_note_names") or {}).items()}  # 1.0 새 스킬 (확인 전)
         names.trade = dict(cls._read(trade).get("names") or {})
         names.trade.update({_norm(k): v for k, v in names.trade.items()})  # 대소문자·기호가 달라도 찾게
         names.pob = dict(cls._read(pob).get("ids") or {})
@@ -545,6 +560,8 @@ class GemNames:
         if ko := self.map.get(en.lower()):
             return ko
         if ko := self.map.get(base.lower()):
+            return ko + tier
+        if ko := self.patch.get(shown.lower()):  # 1.0 새 스킬: 거래소·POB 에 아직 없으면 패치 노트 이름
             return ko + tier
         return shown + tier + self.unknown_mark
 
