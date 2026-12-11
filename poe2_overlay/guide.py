@@ -36,6 +36,7 @@ def is_town(zone: str) -> bool:
 
 
 _ACT = re.compile(r"^([gp])(\d+)_")
+_VER = re.compile(r"^\[(1\.0|0\.x)\]\s*")  # 단계 문구 앞 버전 표시: [1.0] 1.0 부터만, [0.x] 1.0 전에만
 INTERLUDE_START = "Mount Kriar"  # 가이드의 막간 시작 단계 문구 (한/영 모두 영어 퀘스트 이름을 적어 둠)
 
 
@@ -126,14 +127,23 @@ class Guide:
                 return j
         return None
 
+    def for_game(self, v1: bool) -> "Guide":
+        """게임 버전에 맞춘 가이드. 단계 문구 앞의 [1.0] / [0.x] 표시로 한쪽 버전에만 보이는 단계를 고른다 (표시는 뺀다).
+        1.0 부터: 막간 단계·'크리아 산으로 이동'(막간 시작) 단계·[0.x] 단계를 뺀다 (막간이 없어지고 액트 5·6 이 생김).
+        1.0 전: [1.0] 단계(액트 5·6 등)를 뺀다."""
+        keep = []
+        for s in self.steps:
+            m = _VER.match(s.text)
+            tag = m[1] if m else ""
+            if v1 and (tag == "0.x" or is_interlude(s.zone) or (s.is_town and INTERLUDE_START in s.text)):
+                continue
+            if not v1 and tag == "1.0":
+                continue
+            keep.append(Step(len(keep), s.zone, s.area, s.text[m.end():] if m else s.text))
+        return Guide(keep, self.source)
+
     def without_interludes(self) -> "Guide":
-        """1.0 부터 막간이 없다: 막간 단계와 액트 4 마을의 '크리아 산으로 이동'(막간 시작) 단계를 뺀다.
-        액트 4 뒤가 캠페인 끝이 아니므로(액트 5·6) 마지막 '캠페인 완료' 단계(엔드게임 마을)도 뺀다 —
-        액트 5·6 가이드가 생기기 전까지 그 지역은 '가이드에 없는 액트 N 지역'으로 보인다."""
-        keep = [s for s in self.steps
-                if not is_interlude(s.zone) and not (s.is_town and INTERLUDE_START in s.text)
-                and s.act != "엔드게임"]
-        return Guide([Step(i, s.zone, s.area, s.text) for i, s in enumerate(keep)], self.source)
+        return self.for_game(True)
 
     def first_index(self, zone: str) -> Optional[int]:
         z = zone.lower()

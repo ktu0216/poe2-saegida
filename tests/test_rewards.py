@@ -33,11 +33,14 @@ def test_passive_sources_cover_24_points_and_match_guide_steps():
     from poe2_overlay.guide import Guide
     from poe2_overlay.rewards import load_passive_sources
     for lang in ("ko", "en"):  # 동봉 가이드마다 각 출처가 가이드 단계 하나 이상에 붙는다
+        from poe2_overlay.rewards import passives_for_game
         srcs = load_passive_sources(resource_dir() / "guides" / f"quest_passives_{lang}.json")
-        assert len(srcs) * 2 == 24
-        steps = Guide.load(resource_dir() / "guides" / f"default_{lang}.csv").steps
-        for s in srcs:
-            assert any(s.on(st.zone, st.text) for st in steps), (lang, s)
+        for v1, points in ((False, 24), (True, 20)):  # 1.0: 막간·킹스마치 두건 쓴 자 빠지고 액트 5 두 곳
+            kept = passives_for_game(srcs, v1)
+            assert len(kept) * 2 == points
+            steps = Guide.load(resource_dir() / "guides" / f"default_{lang}.csv").for_game(v1).steps
+            for s in kept:
+                assert any(s.on(st.zone, st.text) for st in steps), (lang, v1, s)
 
 
 def test_town_choice_reward_shows_on_its_own_step():

@@ -32,8 +32,8 @@ def test_english_data_files_load():
     from poe2_overlay.guide import Guide
     from poe2_overlay.rewards import RewardTable, load_passive_sources
     assert config.data_file("rewards", "en").name == "rewards_en.json"
-    assert len(RewardTable.load(config.data_file("rewards", "en")).slots) == 15
-    assert len(load_passive_sources(config.data_file("quest_passives", "en"))) == 12
+    assert len(RewardTable.load(config.data_file("rewards", "en")).slots) == 17  # 0.x 15 + 1.0 액트 5 두 칸
+    assert len(load_passive_sources(config.data_file("quest_passives", "en"))) == 14  # 0.x 12 + 1.0 액트 5 두 곳
     assert Encounters.load(config.data_file("encounters", "en")).get("p1_5").bosses[0] == "Oswin, The Dread Warden"  # 로그 화자 이름 (대문자 The)
     g = Guide.load(config.resource_dir() / "guides" / "default_en.csv")
     assert len(g) == len(Guide.load(config.resource_dir() / "guides" / "default_ko.csv"))

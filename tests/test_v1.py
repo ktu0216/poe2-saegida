@@ -15,17 +15,38 @@ def test_version_gate():
 def test_guides_drop_interlude_steps_and_the_kriar_step():
     for name in ("default_ko", "default_en", "speedrun_ko", "speedrun_en"):
         full = Guide.load(G / f"{name}.csv")
-        g = full.without_interludes()
+        g = full.for_game(True)
         assert not any(s.zone.startswith("p") for s in g.steps), name
         assert not any("Mount Kriar" in s.text for s in g.steps), name
+        assert not any(s.text.startswith("[") for s in g.steps), name  # 버전 표시는 화면에 안 보인다
         assert [s.index for s in g.steps] == list(range(len(g.steps)))  # 번호를 다시 매긴다
-        assert g.steps[-1].act == "액트 4" and len(g) < len(full)
+        # 액트 4 최종 보스 → 킹스마치 → 오리아스(액트 5) → 액트 6 → 지구라트 피난처
+        acts = [s.act for s in g.steps]
+        assert acts.index("액트 5") < acts.index("액트 6") and g.steps[-1].zone == "g_endgame_town", name
+        i = acts.index("액트 5")
+        assert g.steps[i - 1].zone == "g4_town" and g.steps[i].zone == "g5_1", name
+        assert not any(s.zone == "g4_town" and ("특화의 서" in s.text or "Book of Specialisation" in s.text) for s in g.steps), name
 
 
-def test_rewards_drop_interlude_slots_and_passives():
+def test_old_game_keeps_interludes_without_acts_5_6():
+    for name in ("default_ko", "default_en"):
+        old = Guide.load(G / f"{name}.csv").for_game(False)
+        assert any(s.zone.startswith("p") for s in old.steps)
+        assert not any(s.act in ("액트 5", "액트 6") for s in old.steps)
+        assert not any(s.text.startswith("[") for s in old.steps)
+        assert old.steps[-2].zone == "g4_town" and old.steps[-1].zone == "g_endgame_town"
+
+
+def test_rewards_for_game():
+    from poe2_overlay.rewards import passives_for_game
     for lang in ("ko", "en"):
         table = RewardTable.load(G / f"rewards_{lang}.json")
         passives = load_passive_sources(G / f"quest_passives_{lang}.json")
-        v1 = table.without_interludes(passives)
+        v1 = table.for_game(True, passives)
         assert all(not s.act.startswith("막간") for s in v1.slots)
-        assert len(v1.slots) == 12 and v1.quest_passive_total == 18
+        assert [s.zone for s in v1.slots if s.act == "액트 5"] == ["g5_3_1", "g5_8_2"]
+        # 퀘스트 패시브: 액트 1~4 의 8곳 (킹스마치 두건 쓴 자는 막간 뒤라 0.x 만) + 액트 5 두 곳
+        assert len(passives_for_game(passives, True)) == 10 and v1.quest_passive_total == 20
+        old = table.for_game(False, passives)
+        assert not any(s.act == "액트 5" for s in old.slots) and old.quest_passive_total == 24
+        assert len(passives_for_game(passives, False)) == 12

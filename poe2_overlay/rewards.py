@@ -16,6 +16,7 @@ class Slot:
     short: str = ""  # 패널 한 줄용 짧은 이름 (택1 보상의 긴 문구 대신)
     tip: str = ""  # 택1 추천 (빌드 무관 기본값)
     match: str = ""  # 이 말이 들어간 단계에만 🎁 표시 (마을처럼 같은 지역 단계가 여럿일 때)
+    game: str = ""  # "1.0": 1.0 부터만, "0.x": 1.0 전에만, "": 둘 다
 
     def on(self, zone: str, text: str) -> bool:
         return zone == self.zone and (not self.match or self.match in text)
@@ -46,6 +47,7 @@ class PassiveSource:
     zone: str
     match: str
     label: str
+    game: str = ""  # "1.0" / "0.x" / "" (Slot.game 과 같음)
 
     def on(self, zone: str, text: str) -> bool:
         return zone == self.zone and (not self.match or self.match in text)
@@ -56,7 +58,18 @@ def load_passive_sources(path: Path) -> list[PassiveSource]:
         d = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [PassiveSource(s["zone"].lower(), s.get("match", ""), s["label"]) for s in d.get("sources", [])]
+    return [PassiveSource(s["zone"].lower(), s.get("match", ""), s["label"], s.get("game", "")) for s in d.get("sources", [])]
+
+
+def fits_game(game: str, v1: bool) -> bool:
+    """보상·패시브 출처의 버전 표시가 지금 게임 버전에 맞는지."""
+    return game != ("0.x" if v1 else "1.0")
+
+
+def passives_for_game(sources: list[PassiveSource], v1: bool) -> list[PassiveSource]:
+    """게임 버전에 맞는 퀘스트 패시브 출처 (1.0 부터 막간 출처는 없다)."""
+    from .guide import is_interlude
+    return [p for p in sources if fits_game(p.game, v1) and not (v1 and is_interlude(p.zone))]
 
 
 def _norm(text: str) -> str:
@@ -75,7 +88,8 @@ class RewardTable:
     def _slots(path: Path) -> tuple[list[Slot], int]:
         d = json.loads(path.read_text(encoding="utf-8"))
         slots = [Slot(s["act"], s["zone"].lower(), s["source"],
-                      tuple(tuple(o) for o in s["options"]), s.get("short", ""), s.get("tip", ""), s.get("match", ""))
+                      tuple(tuple(o) for o in s["options"]), s.get("short", ""), s.get("tip", ""), s.get("match", ""),
+                      s.get("game", ""))
                  for s in d["slots"]]
         return slots, int(d.get("quest_passive_total", 0))
 
@@ -96,14 +110,18 @@ class RewardTable:
                         table.alias[_norm(xa)] = xb
         return table
 
-    def without_interludes(self, passive_sources: list["PassiveSource"]) -> "RewardTable":
-        """1.0: 막간 보상 칸을 빼고, 막간 퀘스트 패시브(+2)만큼 전체 개수를 줄인다."""
+    def for_game(self, v1: bool, passive_sources: list["PassiveSource"]) -> "RewardTable":
+        """게임 버전에 맞는 표. 1.0 부터: 막간 칸·[0.x] 칸을 빼고 퀘스트 패시브 개수는 1.0 출처(+2씩)로 센다.
+        1.0 전: [1.0] 칸(액트 5 등)을 뺀다."""
         from .guide import is_interlude
-        gone = sum(1 for p in passive_sources if is_interlude(p.zone))
-        table = RewardTable([s for s in self.slots if not s.act.startswith("막간")],
-                            max(0, self.quest_passive_total - 2 * gone))
+        slots = [s for s in self.slots if fits_game(s.game, v1) and not (v1 and s.act.startswith("막간"))]
+        total = 2 * len(passives_for_game(passive_sources, True)) if v1 else self.quest_passive_total
+        table = RewardTable(slots, total)
         table.alias = self.alias
         return table
+
+    def without_interludes(self, passive_sources: list["PassiveSource"]) -> "RewardTable":
+        return self.for_game(True, passive_sources)
 
     def evaluate(self, received: list[str]) -> list[SlotState]:
         """받은 순서대로 아직 비어 있는 칸 중 문구가 맞는 첫 칸에 배정한다.

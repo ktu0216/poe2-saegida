@@ -29,7 +29,7 @@ from .encounters import Encounters
 from .gamepad import Controller as Gamepad
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
-from .rewards import RewardTable, load_passive_sources
+from .rewards import passives_for_game, RewardTable, load_passive_sources
 from .tracker import MAX_GAP, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, league_for_mode, parse_ts
 from .ui import Overlay, PadMenu, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
@@ -453,12 +453,10 @@ class Controller:
 
     def _fit_campaign(self) -> None:
         """게임 버전에 맞는 가이드·보상: 1.0 부터 막간 단계·막간 보상·막간 퀘스트 패시브를 뺀다."""
-        if interludes_removed(self.settings.get("game_version", "")):
-            self.guide = self._guide_all.without_interludes()
-            self.passive_sources = [p for p in self._passives_all if not is_interlude(p.zone)]
-            self.rewards = self._rewards_all.without_interludes(self._passives_all)
-        else:
-            self.guide, self.passive_sources, self.rewards = self._guide_all, self._passives_all, self._rewards_all
+        v1 = interludes_removed(self.settings.get("game_version", ""))
+        self.guide = self._guide_all.for_game(v1)
+        self.passive_sources = passives_for_game(self._passives_all, v1)
+        self.rewards = self._rewards_all.for_game(v1, self._passives_all)
 
     def _apply_campaign(self) -> None:
         """버전이 바뀐 뒤: 가이드·보상을 다시 맞추고 추적기·패널에 알린다."""

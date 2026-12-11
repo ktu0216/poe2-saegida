@@ -124,5 +124,32 @@ p1_5,Wolvenhold,Kill 「Oswin, the Dread Warden」 (+2 passives) → Holten
 p1_4,Holten,Go to Holten Estate
 p1_6,Holten Estate,Kill 「Wulfric」 and 「Elswyth」 → town
 p1_town,The Refuge,Return to Kingsmarch
-g4_town,Kingsmarch,Talk to the Hooded One → use the Book of Specialisation (+2 passives) → travel to Oriath (The Ziggurat Refuge)
+g4_town,Kingsmarch,[0.x] Talk to the Hooded One → use the Book of Specialisation (+2 passives) → travel to Oriath (The Ziggurat Refuge)
+g4_town,Kingsmarch,[1.0] Talk to the Hooded One → sail to Oriath
+g5_1,Oriath Harbour,[1.0] Free the crucified Cedrus → City Walls → kill 「Odyg, the Watch Sergeant」 → The Hideaway
+g5_town,The Hideaway,[1.0] Talk to Cedrus and the Hooded One · ask Elwynian about the Well → Slums of Theopolis
+g5_2,Slums of Theopolis,[1.0] Find the entrance to the Cisterns (「Ursea, Matron of the Slumborn」)
+g5_3_1,The Cisterns,[1.0] Kill 「The Vermin Lord」 · destroy the Roach Nests on the Waterwheel → Plaza of Patrons
+g5_5,Plaza of Patrons,[1.0] 「The Profane Colossus」 · The Grand Arena (optional) → find the Eternal Pantheon
+g5_6,The Grand Arena,[1.0] Kill 「Thrax, Cyclops of Trarthus」 → pick up Veronica → Book of Specialisation in town
+g5_7,Eternal Pantheon,[1.0] 「Phanos, Last Disciple of Auria」 → Temple of Innocence → follow Cedrus and the Hooded One → The Hallowed Tombs
+g5_8_1,The Hallowed Tombs,[1.0] 「Caelus, Blighted Knight」 → Blighted Crypt (Gemcrust Skull) → Gardens of Cecilia
+g5_8_2,Blighted Crypt,[1.0] Destroy 「Heart of the Blight」 → consume the Gemcrust Skull → back to The Hallowed Tombs
+g5_9,Gardens of Cecilia,[1.0] Find the entrance to the Fallen Estates
+g5_10,Fallen Estates,[1.0] Reach the Gate → Den of Pleasure (optional) → Estate of the High Templar
+g5_4,Den of Pleasure,[1.0] Kill 「Armando, the Showman」 → pick up the Book of Specialisation
+g5_11,Estate of the High Templar,[1.0] Meet Elwynian in the Dining Room → put the four Busts on the Plinths → kill 「Siro, the Tortured Beast」 → The Undercroft
+g5_12,The Undercroft,[1.0] Find the exit → Cradle of the Nine
+g5_13,Cradle of the Nine,[1.0] Summon Cedrus → kill 「Paulius, Protector of the Nine」 → investigate the Ancient Sarcophagus → The Procession Hall
+g5_14,The Procession Hall,[1.0] Kill 「Nero, Pontifex of Utopia」 → Noble Terraces
+g5_15,Noble Terraces,[1.0] Kill 「Magnus, Gavel of the Saviour」 → lever to open the Sea Gate → Square of the Saviour
+g5_16,Square of the Saviour,[1.0] Final boss 「Lumerius, the Saviour」 → talk to the Hooded One → Act 6
+g6_town,All That Remains,[1.0] Talk to the Hooded One → Corrupted Expanse
+g6_1,Corrupted Expanse,[1.0] Explore → the three dreams (Asala · Doryani · Tavakai)
+g6_2,Asala's Dream,[1.0] Kill 「Asala, the Divine Sekhema」 → open the Cocoon → back to the Corrupted Expanse
+g6_3,Doryani's Dream,[1.0] Kill 「Doryani, the Prodigium」 → open the Cocoon → back to the Corrupted Expanse
+g6_4,Tavakai's Dream,[1.0] Kill 「Tavakai, the Ngakuramakoi」 → open the Cocoon → talk to the Hooded One → Oriana's Dream
+g6_5,Oriana's Dream,[1.0] Kill 「Oriana, the Fractured」 → Domain of the Beast
+g6_6_1,Domain of the Beast,[1.0] Locate the Beast → Nexus of Nightmare
+g6_6_2,Nexus of Nightmare,[1.0] Final boss 「The Beast」 → talk to Doryani → world map to The Ziggurat Refuge
 g_endgame_town,The Ziggurat Refuge,Campaign complete!
