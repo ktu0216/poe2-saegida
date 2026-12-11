@@ -150,7 +150,7 @@ def flow(lang: str, app: QApplication) -> None:
 
 def gem_plan(lang: str) -> tuple[GemPlan, GemNames]:
     names = GemNames.load(None, ROOT / "guides" / "gem_names_ko.json", ROOT / "guides" / "gem_names_trade.json",
-                          ROOT / "guides" / "gem_ids_pob.json")
+                          ROOT / "guides" / "gem_ids_pob.json", ROOT / "guides" / "gem_names_game.json")
     names.english = lang == "en"
     build = BuildFile(Path("x.build"), "Gemling 1. Act 1", "Mercenary3", "액트 1", "gemling", [], label="Gemling")
     g = "Metadata/Items/Gems/"

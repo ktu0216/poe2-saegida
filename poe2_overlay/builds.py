@@ -480,6 +480,7 @@ class GemNames:
         self.ids: dict[str, str] = {}  # 내부 이름 → 표시 영어 이름
         self.names: dict[str, str] = {}  # 게임에서 확인한 한국어 (소문자 영어 키)
         self.patch: dict[str, str] = {}  # 패치 노트 이름 (거래소에 아직 없는 새 스킬, 영어 짝은 추정)
+        self.game: dict[str, dict] = {}  # 게임 데이터: 내부 ID 끝부분 → {"en", "ko"} (가장 정확)
         self.pob: dict[str, dict] = {}  # 내부 ID 끝부분 → {"name": 표시 영어 이름(등급 포함), "spirit": bool}
         self.unknown_mark = ""  # 한국어 이름을 모를 때 영어 이름 뒤에 붙일 표시
 
@@ -492,7 +493,7 @@ class GemNames:
 
     @classmethod
     def load(cls, folder: Optional[Path], overrides: Optional[Path] = None,
-             trade: Optional[Path] = None, pob: Optional[Path] = None) -> "GemNames":
+             trade: Optional[Path] = None, pob: Optional[Path] = None, game: Optional[Path] = None) -> "GemNames":
         """folder: 레임 가이드 pob_leveling (gems_ko.json, ko_names.json)."""
         mapping: dict[str, str] = {}
         if folder and folder.is_dir():
@@ -509,6 +510,7 @@ class GemNames:
         names.trade = dict(cls._read(trade).get("names") or {})
         names.trade.update({_norm(k): v for k, v in names.trade.items()})  # 대소문자·기호가 달라도 찾게
         names.pob = dict(cls._read(pob).get("ids") or {})
+        names.game = dict(cls._read(game).get("ids") or {})
         names.unknown_mark = " (한글명 미확인)"
         return names
 
@@ -522,6 +524,10 @@ class GemNames:
 
     def _english_name(self, gem_id: str) -> str:
         last = gem_id.rsplit("/", 1)[-1]
+        if (g := self.game.get(last)) is not None and "{" not in g["en"]:
+            if "PlayerDefault" in last:
+                return f"Default attack: {g['en']} (not a gem)"
+            return f"Ascendancy skill: {g['en']}" if last.startswith("SkillGemAscendancy") else g["en"]
         if (e := self.pob.get(last)) is not None:
             return e["name"]
         if "PlayerDefault" in last:
@@ -534,6 +540,14 @@ class GemNames:
     def __call__(self, gem_id: str) -> str:
         if self.english:
             return self._english_name(gem_id)
+        last = gem_id.rsplit("/", 1)[-1]
+        if (g := self.game.get(last)) is not None and "{" not in g["ko"]:  # 게임 데이터 (게임에서 확인한 보정이 있으면 그쪽)
+            ko = self.names.get(g["en"].lower()) or g["ko"]
+            if "PlayerDefault" in last:  # 무기 기본 공격: 젬이 아니라 검색할 필요 없음
+                return f"기본 공격: {ko} (젬 아님)"
+            if last.startswith("SkillGemAscendancy"):  # 전직 노드가 주는 스킬
+                return f"전직 스킬: {ko}"
+            return ko
         if (e := self.pob.get(gem_id.rsplit("/", 1)[-1])) is not None:  # 내부 ID → 표시 이름 (POB)
             shown = e["name"]
             if ko := self.names.get(shown.lower()):

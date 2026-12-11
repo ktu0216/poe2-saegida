@@ -19,6 +19,10 @@ def test_penalty_by_act_and_interlude_level():
     assert res_penalty("액트 1") == 0 and res_penalty("액트 4") == -30
     assert res_penalty("막간 1", 55) == -40 and res_penalty("막간 3", 62) == -50 and res_penalty("막간 2", 66) == -60
     assert res_penalty("엔드게임") == -60
+    # 1.0 게임 데이터: 지역 레벨로 (액트 5 오리아스 항구 54 → −40, 고귀한 테라스 60 → −50, 액트 6 지구라트 피난처 65 → −60)
+    assert res_penalty("액트 5", 54) == -40 and res_penalty("액트 5", 60) == -50 and res_penalty("액트 6", 65) == -60
+    assert res_penalty("액트 2", 16) == -10 and res_penalty("액트 3", 44) == -20 and res_penalty("액트 4", 45) == -30
+    assert res_penalty("액트 4", 1) == -30  # 은신처(레벨 1): 액트로
 
 
 def test_check_sums_gear_rewards_and_penalty():

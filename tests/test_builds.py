@@ -114,9 +114,9 @@ def test_gem_names_pob_ids_and_spirit():
     from pathlib import Path
     from poe2_overlay.config import resource_dir
     g = resource_dir() / "guides"
-    names = GemNames.load(None, g / "gem_names_ko.json", g / "gem_names_trade.json", g / "gem_ids_pob.json")
+    names = GemNames.load(None, g / "gem_names_ko.json", g / "gem_names_trade.json", g / "gem_ids_pob.json", g / "gem_names_game.json")
     assert names("Metadata/Items/Gems/SupportGemMartialTempo") == "빠른 공격 I"  # 내부 이름 → Rapid Attacks I
-    assert names("Metadata/Items/Gem/SkillGemPlayerDefault2HMace") == "기본 공격 (젬 아님)"
+    assert names("Metadata/Items/Gem/SkillGemPlayerDefault2HMace") == "기본 공격: 철퇴 타격 (젬 아님)"
     assert names("Metadata/Items/Gem/SkillGemAscendancyVirtuousBarrier").startswith("전직 스킬")
     assert names("Metadata/Items/Gems/SupportGemScattershotTwo") == "다중 사격 II"
     assert names("Metadata/Items/Gems/SupportGemUulNetolsEmbrace") == "울네톨의 포옹"
@@ -235,6 +235,7 @@ def test_patch_note_gem_names_fill_new_skills_only():
     from pathlib import Path
     from poe2_overlay.builds import GemNames
     g = Path(__file__).resolve().parent.parent / "guides"
-    gn = GemNames.load(None, g / "gem_names_ko.json", g / "gem_names_trade.json", g / "gem_ids_pob.json")
+    gn = GemNames.load(None, g / "gem_names_ko.json", g / "gem_names_trade.json", g / "gem_ids_pob.json", g / "gem_names_game.json")
     assert gn("Metadata/Items/Gems/SkillGemCobraLash") == "코브라 채찍"
-    assert gn("Metadata/Items/Gems/SkillGemShroud").endswith("(한글명 미확인)")  # 짝이 확실하지 않으면 그대로
+    assert gn("Metadata/Items/Gems/SkillGemShroud") == "연막"  # 게임 데이터 (2026-12-12 Content.ggpk)
+    assert gn("Metadata/Items/Gems/SkillGemSummonBeast") != "반려수: {0}"  # 틀 이름은 쓰지 않음

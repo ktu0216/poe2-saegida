@@ -96,7 +96,8 @@ class Controller:
         self.active_builds: dict[str, str] = {}
         self.gem_names = GemNames.load(None, config.resource_dir() / "guides" / "gem_names_ko.json",
                                        config.resource_dir() / "guides" / "gem_names_trade.json",
-                                       config.resource_dir() / "guides" / "gem_ids_pob.json")
+                                       config.resource_dir() / "guides" / "gem_ids_pob.json",
+                                       config.resource_dir() / "guides" / "gem_names_game.json")
         self.gem_names.english = self.lang == "en"
         self.build_files = scan(config.build_planner_dir() or Path())
         self._builds_sig = self._build_dir_sig()

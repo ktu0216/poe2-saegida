@@ -1,8 +1,8 @@
 """장비 점검 카드: 등록한 장착 장비 + 받은 영구 보상 − 캠페인 저항 감소로 저항·생명력·방어를 계산한다.
 
 - 게임 메모리를 읽지 않으므로 등록한 칸만 안다 → 칸마다 등록 / 미등록 / 필요 없음(양손 무기만 든 보조 손)을 아이콘으로.
-- 저항 감소는 로그에 없어서 진행으로 계산한다 (출처: 0.5 저항 정리표·Mobalytics·Maxroll — 단계마다 −10%, 캠페인 끝 −60%,
-  카오스 제외 / poe2wiki — 막간은 지역 레벨 54~59 −40%, 60~64 −50%, 65+ −60%). 캐릭터 창 값과 맞춰 볼 것.
+- 저항 감소는 로그에 없어서 지금 지역 레벨로 계산한다: 게임 데이터 ResistancePenaltyPerAreaLevel (1.0, Content.ggpk 2026-12-12)
+  — 16 −10, 33 −20, 45 −30, 54 −40, 60 −50, 65 −60 (카오스 제외). 지역 레벨을 모르면(은신처 등) 액트로 추정.
 - 저항을 직접 입력받지 않는다 (2026-10-21 사용자 결정).
 """
 from __future__ import annotations
@@ -23,8 +23,17 @@ WEAPON_GAP = 10  # 주 손 무기 요구 레벨이 캐릭터 레벨보다 이만
 _REQ = re.compile(r"(?:요구 사항|Requires)[^\n]*?(?:레벨|Level)[: ]+(\d+)")
 
 
+PENALTY_BY_AREA_LEVEL = ((65, -60), (60, -50), (54, -40), (45, -30), (33, -20), (16, -10))  # 게임 데이터 (1.0)
+
+
+def penalty_for_level(area_level: int) -> int:
+    return next((p for lv, p in PENALTY_BY_AREA_LEVEL if area_level >= lv), 0)
+
+
 def res_penalty(act: str, area_level: int = 0) -> int:
-    """캠페인 저항 감소 (음수). 액트 N 에서는 −(N−1)×10, 막간은 지역 레벨, 엔드게임 −60."""
+    """캠페인 저항 감소 (음수). 지역 레벨을 알면 게임 표 그대로. 모르면(은신처는 레벨 1) 액트로: 액트 N −(N−1)×10, 엔드게임 −60."""
+    if area_level > 1:
+        return penalty_for_level(area_level)
     if act.startswith("엔드게임"):
         return -60
     if act.startswith("막간"):
@@ -37,7 +46,7 @@ def res_penalty(act: str, area_level: int = 0) -> int:
     return -10 * (int(m[0]) - 1) if m else 0
 
 
-KNOWN_ACTS = 4  # 저항 감소를 캐릭터 창으로 확인한 액트 (0.5 캠페인). 그 뒤 액트(1.0 의 5·6)는 공식으로 추정
+KNOWN_ACTS = 4  # 지역 레벨 없이 액트만으로 계산할 때 확인된 액트. 그 뒤(1.0 의 5·6)는 추정
 
 
 def penalty_guess(act: str) -> bool:
@@ -51,6 +60,7 @@ class GearCheck:
     states: list[tuple[str, str, str, str]] = field(default_factory=list)  # (칸, 아이콘, ok/miss/none, 아이템 이름)
     res: dict[str, int] = field(default_factory=dict)  # 감소 반영 후
     penalty: int = 0
+    guess: bool = False  # 저항 감소가 추정값 (지역 레벨 모름 + 확인 안 된 액트)
     life: int = 0
     armour: int = 0
     evasion: int = 0
@@ -96,7 +106,7 @@ def _reward_item(rewards: list[str]) -> Optional[Item]:
 
 
 def check(gear: dict[str, str], rewards: list[str], char_level: int, act: str, area_level: int = 0) -> GearCheck:
-    g = GearCheck(penalty=res_penalty(act, area_level))
+    g = GearCheck(penalty=res_penalty(act, area_level), guess=area_level <= 1 and penalty_guess(act))
     items = {k: parse_item(v) for k, v in gear.items()}
     main = items.get(MAIN)
     for key, icon in SLOTS:
@@ -190,7 +200,7 @@ def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
     esc = html.escape
     dim = lambda s: f'<span style="color:#9a9284">{s}</span>'
     pen = t("저항 {n}%", n=g.penalty) if g.penalty else t("저항 감소 없음")
-    if penalty_guess(act):
+    if g.guess:
         pen += " " + t("(추정)")
     head = (f'{t("🛡 장비 점검")} <span style="color:#9a9284;font-weight:normal">'
             f'· {esc(tact(act))} · {pen}</span>')
