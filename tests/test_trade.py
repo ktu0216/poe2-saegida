@@ -298,3 +298,14 @@ def test_trade_data_cache_refetched_after_patch(tmp_path):
     assert calls == []  # 패치 전이면 캐시 그대로
     TradeData.load(tmp_path, "kakao", fetch=fetch, since=time.time() - 60)
     assert len(calls) == len(DATA_KINDS)  # 패치를 본 뒤면 다시 받는다
+
+
+def test_current_league_when_game_config_is_blank():
+    # 2026-12-12 1.0: 새 리그(레이클라스트의 정복자들) 캐릭터를 만들었는데 league_selected= 가 비어 있음
+    from poe2_overlay.trade import current_league
+    from poe2_overlay.tracker import league_for_mode
+    leagues = {"Conquerors of Wraeclast": "레이클라스트의 정복자들", "HC Conquerors of Wraeclast": "하드코어",
+               "Standard": "스탠다드", "Hardcore": "하드코어"}
+    assert current_league(leagues) == "Conquerors of Wraeclast"
+    assert league_for_mode(current_league(leagues), "하드코어") == "HC Conquerors of Wraeclast"
+    assert current_league({"Standard": "", "Hardcore": ""}) == ""

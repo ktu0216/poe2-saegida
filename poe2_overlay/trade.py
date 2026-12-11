@@ -315,6 +315,15 @@ class Query:
         return {"query": q, "sort": {"price": "asc"}}
 
 
+def current_league(leagues: dict[str, str]) -> str:
+    """거래소 리그 목록에서 지금 도전 리그 (상시 리그·HC·SSF 가 아닌 첫 리그). 없으면 "".
+    게임 1.0 은 새 리그 캐릭터를 만들어도 설정 파일의 league_selected 를 비워 둔다 (2026-12-12)."""
+    for lg in leagues:
+        if lg not in ("Standard", "Hardcore") and not lg.startswith(("HC ", "SSF ", "Hardcore ", "Solo ")):
+            return lg
+    return ""
+
+
 def trade_league(league: str) -> tuple[str, bool]:
     """게임 리그 → (거래소 리그, SSF 여부). SSF 는 거래소가 없어 같은 일반/하드코어 리그 시세를 본다.
     "SSF Forbidden Rites" → "Forbidden Rites", "HC SSF Forbidden Rites" → "HC Forbidden Rites",

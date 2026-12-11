@@ -35,7 +35,7 @@ from .ui import Overlay, PadMenu, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
 RESTARTED = "--restarted"  # 오버레이가 스스로 다시 켠 경우 (언어 변경 등)
-from .trade import RateLimited, TradeClient, TradeData, build_query, search_url, trade_league
+from .trade import RateLimited, TradeClient, TradeData, build_query, current_league, search_url, trade_league
 from .watchdog import timed
 from .winutil import HotkeyManager, foreground_pid, game_pids, game_window_rect, set_click_through
 
@@ -938,10 +938,7 @@ class Controller:
         if not text or self._price_busy:
             return
         c = self.tracker.snapshot().character
-        league = (c.league if c else "") or self.tracker.league
-        if not league:
-            self._show_price(t("리그를 알 수 없습니다 — 캐릭터 선택 화면에서 리그를 고른 뒤 다시"), "#ff8a65", 10)
-            return
+        league = (c.league if c else "") or self.tracker.league  # 비어 있으면 거래소 목록의 지금 리그 (작업 스레드에서)
         level = c.level if c and c.level < 90 else 0  # 레벨링 중이면 지금 낄 수 있는 것만
         profile = build_profile(c.gear) if c else ""
         text_lang = "en" if text.lstrip().startswith("Item Class:") else "ko"
@@ -972,6 +969,14 @@ class Controller:
                     self._price_result = ("unsupported", q, None)
                     return
                 client = self.trade_clients.setdefault(realm, TradeClient(realm))
+                nonlocal league
+                if not league:  # 1.0: 새 리그 캐릭터인데 게임 설정의 league_selected 가 비어 있다 → 지금 도전 리그
+                    c = self.tracker.snapshot().character
+                    league, self._price_ssf = trade_league(league_for_mode(current_league(data.leagues), c.mode if c else ""))
+                    if not league:
+                        self._price_result = ("noleague", None, None)
+                        return
+                    self._price_league = league
                 res = client.search(league, q)
                 if not q.exchange:
                     client.add_rates(league, res)  # 엑잘 환산 (화폐 종류당 교환소 1번, 30분 캐시)
@@ -991,6 +996,9 @@ class Controller:
         esc = html.escape
         if kind == "limited":
             self._show_price(t("거래소 요청 제한 — {sec}초 뒤 다시", sec=int(value) + 1), "#ff8a65", 10)
+            return
+        if kind == "noleague":
+            self._show_price(t("리그를 알 수 없습니다 — 캐릭터 선택 화면에서 리그를 고른 뒤 다시"), "#ff8a65", 10)
             return
         if kind == "error":
             self._show_price(t("거래소 연결 실패: {err}", err=esc(value)[:80]), "#ff8a65", 10)
