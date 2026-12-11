@@ -96,6 +96,15 @@ class RewardTable:
                         table.alias[_norm(xa)] = xb
         return table
 
+    def without_interludes(self, passive_sources: list["PassiveSource"]) -> "RewardTable":
+        """1.0: 막간 보상 칸을 빼고, 막간 퀘스트 패시브(+2)만큼 전체 개수를 줄인다."""
+        from .guide import is_interlude
+        gone = sum(1 for p in passive_sources if is_interlude(p.zone))
+        table = RewardTable([s for s in self.slots if not s.act.startswith("막간")],
+                            max(0, self.quest_passive_total - 2 * gone))
+        table.alias = self.alias
+        return table
+
     def evaluate(self, received: list[str]) -> list[SlotState]:
         """받은 순서대로 아직 비어 있는 칸 중 문구가 맞는 첫 칸에 배정한다.
         같은 보상이 두 번 나오는 경우(정신력 +30)는 앞 칸부터 채워진다.

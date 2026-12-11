@@ -36,6 +36,19 @@ def is_town(zone: str) -> bool:
 
 
 _ACT = re.compile(r"^([gp])(\d+)_")
+INTERLUDE_START = "Mount Kriar"  # 가이드의 막간 시작 단계 문구 (한/영 모두 영어 퀘스트 이름을 적어 둠)
+
+
+def is_interlude(zone: str) -> bool:
+    return act_label(zone).startswith("막간")
+
+
+def interludes_removed(game_version: str) -> bool:
+    """게임 1.0 부터 막간이 없어졌다 (내용은 다른 곳으로 옮겨짐). 버전을 모르면 예전처럼."""
+    try:
+        return int(game_version.split(".")[0]) >= 1
+    except ValueError:
+        return False
 
 
 def act_label(zone: str) -> str:
@@ -112,6 +125,15 @@ class Guide:
                     return None
                 return j
         return None
+
+    def without_interludes(self) -> "Guide":
+        """1.0 부터 막간이 없다: 막간 단계와 액트 4 마을의 '크리아 산으로 이동'(막간 시작) 단계를 뺀다.
+        액트 4 뒤가 캠페인 끝이 아니므로(액트 5·6) 마지막 '캠페인 완료' 단계(엔드게임 마을)도 뺀다 —
+        액트 5·6 가이드가 생기기 전까지 그 지역은 '가이드에 없는 액트 N 지역'으로 보인다."""
+        keep = [s for s in self.steps
+                if not is_interlude(s.zone) and not (s.is_town and INTERLUDE_START in s.text)
+                and s.act != "엔드게임"]
+        return Guide([Step(i, s.zone, s.area, s.text) for i, s in enumerate(keep)], self.source)
 
     def first_index(self, zone: str) -> Optional[int]:
         z = zone.lower()

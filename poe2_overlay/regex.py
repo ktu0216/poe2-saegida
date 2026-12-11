@@ -74,24 +74,29 @@ _PARTS = {
 # 무기: 아이템 종류 줄 (영어 "Item Class: Bows" / 한국어 "아이템 종류: 활")
 _WEAPONS = {
     "ko": {"Bow": "종류: 활", "Crossbow": "쇠뇌", "Spear": "종류: 창", "Quarterstaff": "육척봉", "Mace": "철퇴",
-           "Talisman": "부적", "Wand": "마법봉", "Staff": "종류: 지팡이", "Sceptre": "셉터"},
+           "Talisman": "부적", "Wand": "마법봉", "Staff": "종류: 지팡이", "Sceptre": "셉터",
+           # 1.0 새 무기 (듀얼리스트·쉐도우) — 상점 문구는 게임에서 확인 전
+           "Sword": "손 검", "Dagger": "단검", "Trap": "종류: 덫"},
     "en": {"Bow": "s: bows", "Crossbow": "crossbow", "Spear": "s: spears", "Quarterstaff": "quarterst", "Mace": "mace",
-           "Talisman": "talisman", "Wand": "s: wands", "Staff": "s: staves", "Sceptre": "sceptre"},
+           "Talisman": "talisman", "Wand": "s: wands", "Staff": "s: staves", "Sceptre": "sceptre",
+           "Sword": "swords", "Dagger": "daggers", "Trap": "s: traps"},
 }
 AUTO_NAME = {"ko": "자동", "en": "Auto"}
 _LABELS = {
     "ko": {"spell": "주문", "attack": "공격", "projectile": "투사체", "minion": "소환수", "melee": "근접", "res": "저항",
            "Bow": "활", "Crossbow": "쇠뇌", "Spear": "창", "Quarterstaff": "육척봉", "Mace": "철퇴", "Talisman": "부적",
-           "Wand": "마법봉", "Staff": "지팡이", "Sceptre": "셉터"},
+           "Wand": "마법봉", "Staff": "지팡이", "Sceptre": "셉터", "Sword": "검", "Dagger": "단검", "Trap": "덫"},
     "en": {"spell": "spell", "attack": "attack", "projectile": "projectile", "minion": "minion", "melee": "melee",
-           "res": "res", **{k: k.lower() for k in ("Bow", "Crossbow", "Spear", "Quarterstaff", "Mace", "Talisman",
+           "res": "res", **{k: k.lower() for k in ("Bow", "Crossbow", "Spear", "Quarterstaff", "Mace", "Talisman", "Sword", "Dagger", "Trap",
                                                      "Wand", "Staff", "Sceptre")}},
 }
 # 등록한 주 손 무기의 아이템 종류 → 무기 키 (빌드 스킬로 무기를 모를 때)
-CLASS_TO_WEAPON = {"활": "Bow", "Bows": "Bow", "쇠뇌": "Crossbow", "Crossbows": "Crossbow", "창": "Spear", "Spears": "Spear",
+CLASS_TO_WEAPON = {"활": "Bow", "Bows": "Bow", "쇠뇌": "Crossbow", "석궁": "Crossbow", "Crossbows": "Crossbow", "창": "Spear", "Spears": "Spear",
                    "육척봉": "Quarterstaff", "Quarterstaves": "Quarterstaff", "한손 철퇴": "Mace", "양손 철퇴": "Mace",
                    "One Hand Maces": "Mace", "Two Hand Maces": "Mace", "부적": "Talisman", "Talismans": "Talisman",
-                   "마법봉": "Wand", "Wands": "Wand", "지팡이": "Staff", "Staves": "Staff", "셉터": "Sceptre", "Sceptres": "Sceptre"}
+                   "마법봉": "Wand", "Wands": "Wand", "지팡이": "Staff", "Staves": "Staff", "셉터": "Sceptre", "Sceptres": "Sceptre",
+                   "한손 검": "Sword", "양손 검": "Sword", "One Hand Swords": "Sword", "Two Hand Swords": "Sword",
+                   "단검": "Dagger", "Daggers": "Dagger", "덫": "Trap", "Traps": "Trap"}
 
 
 def build_profile(skills: list[dict]) -> tuple[set[str], list[str]]:

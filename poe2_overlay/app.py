@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMenu, QM
 
 from . import __version__, config, endgame, export, gearcheck, i18n, pricecard, progress_code, updater
 from .i18n import t
-from .guide import Guide, is_town
+from .guide import Guide, interludes_removed, is_interlude, is_town
 from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
@@ -84,11 +84,12 @@ class Controller:
         i18n.set_lang(self.lang)
         self.guide_file: Optional[Path] = config.find_guide(self.settings.get("guide_path", ""), self.lang,
                                                                   self.settings.get("guide_kind", "default"))
-        self.guide = Guide.load(self.guide_file)
+        self._guide_all = Guide.load(self.guide_file)
         self._guide_mtime = self._mtime(self.guide_file)
-        self.rewards = RewardTable.load(config.data_file("rewards", self.lang),
-                                        *(config.data_file("rewards", lg) for lg in ("ko", "en")))
-        self.passive_sources = load_passive_sources(config.data_file("quest_passives", self.lang))
+        self._rewards_all = RewardTable.load(config.data_file("rewards", self.lang),
+                                             *(config.data_file("rewards", lg) for lg in ("ko", "en")))
+        self._passives_all = load_passive_sources(config.data_file("quest_passives", self.lang))
+        self._fit_campaign()
         rx = config.data_file("regex", self.log_lang)
         # 상인 정규식은 게임 언어의 아이템 문구라야 한다: 그 언어 데이터가 없으면 끈다
         self.regex_book = RegexBook.load(rx) if rx.stem.endswith(self.log_lang) else RegexBook([], set())
@@ -326,6 +327,7 @@ class Controller:
                 self.tracker.feed(ev)
         if self.settings.get("game_version") != old_ver:
             config.save_settings(self.settings)
+            self._apply_campaign()
         if migrate:  # 로그로 되살릴 수 없는 사용자 지정 값만 옮긴다
             for name, old in old_chars.items():
                 if c := self.tracker.chars.get(name):
@@ -381,8 +383,9 @@ class Controller:
             return False  # 저장 도중이면 다음 확인 때
         if not guide.steps:
             return False
-        self.guide = guide
-        self.tracker.set_guide(guide)
+        self._guide_all = guide
+        self._fit_campaign()
+        self.tracker.set_guide(self.guide)
         self.dirty = True
         return True
 
@@ -443,12 +446,33 @@ class Controller:
             self.dirty = True
             self.refresh()
 
+    def _fit_campaign(self) -> None:
+        """게임 버전에 맞는 가이드·보상: 1.0 부터 막간 단계·막간 보상·막간 퀘스트 패시브를 뺀다."""
+        if interludes_removed(self.settings.get("game_version", "")):
+            self.guide = self._guide_all.without_interludes()
+            self.passive_sources = [p for p in self._passives_all if not is_interlude(p.zone)]
+            self.rewards = self._rewards_all.without_interludes(self._passives_all)
+        else:
+            self.guide, self.passive_sources, self.rewards = self._guide_all, self._passives_all, self._rewards_all
+
+    def _apply_campaign(self) -> None:
+        """버전이 바뀐 뒤: 가이드·보상을 다시 맞추고 추적기·패널에 알린다."""
+        old = self.guide
+        self._fit_campaign()
+        self.tracker.passive_sources = self.passive_sources
+        if hasattr(self, "overlay"):  # 처음 로그를 읽는 중이면 패널은 아직 없다 (만들 때 넘긴다)
+            self.overlay.passive_sources = self.passive_sources
+        if self.guide is not old:
+            self.tracker.set_guide(self.guide)
+        self.dirty = True
+
     def _seen_patch(self, line: str, save: bool = True) -> None:
         v = patch_version(line)
         if v and v != self.settings.get("game_version"):
             self.settings["game_version"] = v
             if save:
                 config.save_settings(self.settings)
+                self._apply_campaign()
                 old = sorted({f.version for f in self.build_files if f.version and self.build_outdated(f.version)})
                 if old:  # 큰 패치(1.0 등)를 받은 직후 한 번
                     self._set_update_msg(t("🆕 게임 {v} — 빌드 플래너의 {old} 빌드는 패시브·젬이 맞지 않을 수 있습니다 (💎 카드에 ⚠)",
@@ -1619,7 +1643,8 @@ class Controller:
         config.save_settings(self.settings)
         self.guide_file = path
         self._guide_mtime = self._mtime(self.guide_file)
-        self.guide = Guide.load(self.guide_file)
+        self._guide_all = Guide.load(self.guide_file)
+        self._fit_campaign()
         self.tracker.set_guide(self.guide)
         self.dirty = True
         self.refresh()

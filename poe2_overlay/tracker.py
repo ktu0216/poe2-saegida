@@ -39,12 +39,15 @@ ASCENDANCY_KO = {
     "Mercenary2": "위치헌터", "Mercenary3": "젬링 리저네어", "Warrior1": "타이탄", "Warrior2": "워브링어",
     "Warrior3": "스미스 오브 키타바", "Sorceress1": "스톰위버", "Huntress1": "아마존", "Ranger1": "데드아이", "Witch3": "리치",
     "Druid1": "오라클", "Druid2": "샤먼",
+    # 1.0 새 직업: 이름은 한국어 패치 노트, ID 는 Path of Building 1.0 패시브 트리 (게임 레벨업 줄로는 아직 확인 전)
+    "Duelist1": "마스터 앳 암즈", "Duelist2": "나이트", "Shadow1": "어쌔신", "Shadow2": "인필트레이터",
 }
 # 영어 클라이언트 (전직 노드를 찍은 뒤 다음 레벨업 줄 전까지 클래스 이름)
 ASCENDANCY_EN = {
     "Mercenary2": "Witchhunter", "Mercenary3": "Gemling Legionnaire", "Warrior1": "Titan", "Warrior2": "Warbringer",
     "Warrior3": "Smith of Kitava", "Sorceress1": "Stormweaver", "Sorceress3": "Disciple of Varashta",
     "Huntress1": "Amazon", "Ranger1": "Deadeye", "Witch3": "Lich", "Druid1": "Oracle", "Druid2": "Shaman",
+    "Duelist1": "Master at Arms", "Duelist2": "Knight", "Shadow1": "Assassin", "Shadow2": "Infiltrator",
 }
 ASCENSION_MAX = 4  # 전직 시련 1~4차, 한 번에 2포인트
 

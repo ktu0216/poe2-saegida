@@ -82,6 +82,7 @@ CLASS_EN = {  # poe2db.tw/kr·us Ascendancy_class 공식 표기 (2026-10-05)
     "스톰위버": "Stormweaver", "크로노맨서": "Chronomancer", "디사이플 오브 바라시타": "Disciple of Varashta",
     "마셜 아티스트": "Martial Artist", "인보커": "Invoker", "애컬라이트 오브 차율라": "Acolyte of Chayula",
     "오라클": "Oracle", "샤먼": "Shaman",
+    "마스터 앳 암즈": "Master at Arms", "나이트": "Knight", "어쌔신": "Assassin", "인필트레이터": "Infiltrator",  # 1.0
 }
 CLASS_KO = {v: k for k, v in CLASS_EN.items()}
 

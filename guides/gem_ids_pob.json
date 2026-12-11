@@ -748,6 +748,15 @@
     "chaos"
    ]
   },
+  "SkillGemCorpsewadeCorpseCloud": {
+   "name": "Decompose",
+   "spirit": false,
+   "tags": [
+    "spell",
+    "fire",
+    "chaos"
+   ]
+  },
   "SkillGemCracklingPalm": {
    "name": "Crackling Palm",
    "spirit": true,
@@ -2997,6 +3006,25 @@
     "lightning"
    ]
   },
+  "SkillGemUniqueDuskVigilTriggeredBlazingCluster": {
+   "name": "Ember Fusillade",
+   "spirit": false,
+   "tags": [
+    "spell",
+    "projectile",
+    "fire"
+   ]
+  },
+  "SkillGemUniqueEarthboundTriggeredSpark": {
+   "name": "Spark",
+   "spirit": false,
+   "tags": [
+    "spell",
+    "projectile",
+    "lightning",
+    "cold"
+   ]
+  },
   "SkillGemValakosCharge": {
    "name": "Valako's Charge",
    "spirit": false,
@@ -4148,6 +4176,14 @@
   },
   "SupportGemEmpoweredSparks": {
    "name": "Empowered Sparks I",
+   "spirit": false,
+   "tags": [
+    "projectile",
+    "lightning"
+   ]
+  },
+  "SupportGemEmpoweredSparksTwo": {
+   "name": "Empowered Sparks II",
    "spirit": false,
    "tags": [
     "projectile",
