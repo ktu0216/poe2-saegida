@@ -79,7 +79,8 @@ g4_town,Kingsmarch,Talk to Dannig → 「Verisium spikes」 → Journey's End
 g4_2_2,Journey's End,Talk to Freya Hartlin → 「Omniphobia」 → town
 g4_town,Kingsmarch,Talk to Tujen → set sail → Whakapanu Island
 g4_3_1,Whakapanu Island,Skip the shark (time over its defence reward) → Singing Caverns
-g4_3_2,Singing Caverns,「Diamora」: max rage and kill her while frozen (she escapes otherwise) · +10 res amulet → talk to Matiki → Abandoned Prison
+g4_3_2,Singing Caverns,[0.x] 「Diamora」: max rage and kill her while frozen (she escapes otherwise) · +10 res amulet → talk to Matiki → Abandoned Prison
+g4_3_2,Singing Caverns,[1.0] 「Diamora」: max rage and kill her while frozen (she escapes otherwise) · +10 res amulet → Abandoned Prison
 g4_5_1,Abandoned Prison,The chapel key drops from necromancers · beware the skeleton cages → Solitary Confinement
 g4_5_2,Solitary Confinement,Kill 「The Prisoner」 (flask recovery choice) → Isle of Kin
 g4_1_1,Isle of Kin,Enter Volcanic Warrens
