@@ -68,5 +68,8 @@ def test_reward_list_short_labels_and_unverified():
     shark = next(s for s in tbl.slots if s.zone == "g4_3_1")
     assert shark.list_label == shark.short and "또는" in shark.label
     assert by["썩은 무리 베이라"].list_label == "냉기 저항 +10%"
-    act5 = [s for s in tbl.slots if s.act == "액트 5"]
-    assert act5 and all(s.unverified and s.list_label.endswith("(확인 전)") for s in act5)
+    act5 = [s for s in tbl.slots if s.act == "액트 5"]  # 2026-12-13: 1.0 게임 데이터(QuestItems)로 수치 확인
+    assert act5 and not any(s.unverified for s in act5)
+    import dataclasses
+    s = dataclasses.replace(act5[0], unverified=True)
+    assert s.list_label.endswith("(확인 전)")
