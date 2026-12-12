@@ -106,7 +106,7 @@
     "g3_11":   {"bosses": ["Queen of Filth", "The Queen of Filth"], "_note": "Log speaker has no \"The\". No death line (leaving the area = kill)"},
     "g3_12":   {"bosses": ["Ketzuli, High Priest of the Sun"],
                 "markers": [
-                  {"speaker": "Alva", "text": "The apex - it's opening", "label": "Dais investigated"}
+                  {"speaker": "Alva", "text": "The apex - it's opening", "label": "", "kill": true}
                 ]},
     "g3_14":   {"bosses": ["Viper Napuatzi"],
                 "_note": "She talks with Alva before the fight (soon); the fight starts after 'every drop of Vaal blood'. No death line",
