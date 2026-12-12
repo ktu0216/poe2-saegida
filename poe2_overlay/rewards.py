@@ -17,6 +17,7 @@ class Slot:
     tip: str = ""  # 택1 추천 (빌드 무관 기본값)
     match: str = ""  # 이 말이 들어간 단계에만 🎁 표시 (마을처럼 같은 지역 단계가 여럿일 때)
     game: str = ""  # "1.0": 1.0 부터만, "0.x": 1.0 전에만, "": 둘 다
+    unverified: bool = False  # 수치를 게임에서 아직 확인 못 함 (1.0 액트 5: 0.x 막간 값) → 패널에 "(확인 전)"
 
     def on(self, zone: str, text: str) -> bool:
         return zone == self.zone and (not self.match or self.match in text)
@@ -29,6 +30,13 @@ class Slot:
     @property
     def brief(self) -> str:
         return self.short or self.label
+
+    @property
+    def list_label(self) -> str:
+        """보상 목록 한 줄: 택1 은 긴 선택지를 다 늘어놓지 않고 짧은 이름, 확인 전 수치는 표시."""
+        from .i18n import t
+        text = self.brief if len(self.options) > 1 else self.label
+        return text + (t(" (확인 전)") if self.unverified else "")
 
 
 @dataclass
@@ -89,7 +97,7 @@ class RewardTable:
         d = json.loads(path.read_text(encoding="utf-8"))
         slots = [Slot(s["act"], s["zone"].lower(), s["source"],
                       tuple(tuple(o) for o in s["options"]), s.get("short", ""), s.get("tip", ""), s.get("match", ""),
-                      s.get("game", ""))
+                      s.get("game", ""), bool(s.get("unverified")))
                  for s in d["slots"]]
         return slots, int(d.get("quest_passive_total", 0))
 

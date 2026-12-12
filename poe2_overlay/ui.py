@@ -111,7 +111,7 @@ def _reward_list(rewards: list[SlotState]) -> str:
                 out.append(f'<div style="color:{OK}">✓ {html.escape(", ".join(r.got))}'
                            f' <span style="color:{DIM}">— {html.escape(r.slot.source)}</span></div>')
             else:
-                out.append(f'<div style="color:{TEXT}">○ {html.escape(r.slot.label)}'
+                out.append(f'<div style="color:{TEXT}">○ {html.escape(r.slot.list_label)}'
                            f' <span style="color:{DIM}">— {html.escape(r.slot.source)}</span></div>')
     return "".join(out)
 
@@ -499,7 +499,7 @@ class Overlay(QWidget):
                 _band(self.step_boss, OK if done else WARN, OK if done else WARN)
                 self.step_boss.setText(" · ".join(h for h, _ in fight))
                 self.step_boss.setVisible(True)
-            gifts = [html.escape(r.slot.brief) + (f' <span style="color:{DIM}">{t("· 추천: {tip}", tip=html.escape(r.slot.tip))}</span>' if r.slot.tip else "")
+            gifts = [html.escape(r.slot.brief + (t(" (확인 전)") if r.slot.unverified else "")) + (f' <span style="color:{DIM}">{t("· 추천: {tip}", tip=html.escape(r.slot.tip))}</span>' if r.slot.tip else "")
                      for r in rewards if not r.done and r.slot.on(step.zone, step.text)]
             passive = [src for src in self.passive_sources if src.on(step.zone, step.text)]
             if passive and s.flags.get("passive"):  # 이 단계에서 이미 받음

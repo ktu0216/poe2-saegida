@@ -153,6 +153,7 @@ EN: dict[str, str] = {
     "✓ {boss} 처치": "✓ {boss} killed",
     "☠ {boss}에게 사망": "☠ died to {boss}",
     "· 추천: {tip}": "· pick: {tip}",
+    " (확인 전)": " (unverified)",
     "✓ 퀘스트 패시브 +2 받음": "✓ quest passives +2 received",
     "퀘스트 패시브 +2 ({src})": "quest passives +2 ({src})",
     "🏆 영구 보상 {v}": "🏆 Permanent rewards {v}",

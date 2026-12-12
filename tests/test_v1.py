@@ -57,3 +57,16 @@ def test_season_league_when_game_config_is_blank():
     from poe2_overlay import config
     assert config.season_league("1.0.0") == "Conquerors of Wraeclast" == config.season_league("1.0")
     assert config.season_league("0.5.5") == "" and config.season_league("") == "" and config.season_league("1.01") == ""
+
+
+def test_reward_list_short_labels_and_unverified():
+    # 2026-12-12 UI 점검: 택1 보상은 목록에서 긴 선택지 대신 짧은 이름, 1.0 액트 5 수치는 확인 전 표시
+    from poe2_overlay.rewards import RewardTable, load_passive_sources
+    from poe2_overlay import config
+    tbl = RewardTable.load(config.data_file("rewards", "ko")).for_game(True, load_passive_sources(config.data_file("quest_passives", "ko")))
+    by = {s.source: s for s in tbl.slots}
+    shark = next(s for s in tbl.slots if s.zone == "g4_3_1")
+    assert shark.list_label == shark.short and "또는" in shark.label
+    assert by["썩은 무리 베이라"].list_label == "냉기 저항 +10%"
+    act5 = [s for s in tbl.slots if s.act == "액트 5"]
+    assert act5 and all(s.unverified and s.list_label.endswith("(확인 전)") for s in act5)
