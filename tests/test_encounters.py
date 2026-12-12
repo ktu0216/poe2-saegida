@@ -807,3 +807,16 @@ def test_rudja_intro_line_is_not_the_fight():
     feed(t, AreaEntered("t", "1", "G2_10_2", 16), NpcLine("t", "1", "공포의 기술자 룻자", "폭발해라!"),
          NpcLine("t", "1", "파리둔 탈주자 리수", "바람이 그대를 축복하길!"), AreaEntered("t", "1", "G2_town", 16))
     assert t.snapshot().step.index == 1
+
+
+def test_krutog_kill_by_caged_matiki():
+    """크루톡은 처치 대사가 없다: 우리에 갇힌 마티키 '우리를 열어 주게' = 처치 (1.0 로그 2026-12-13)."""
+    g = Guide(parse_csv("id,area_name,quest\ng4_1_2,화산 땅굴,크루톡 처치\ng4_7,때까치 섬,하늘의 재앙"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G4_1_2", 50), LevelUp("t", "9", "a", "듀얼리스트", 50))
+    t.feed(NpcLine("t", "9", "마티키", "이보게! 이 빌어먹을 짐승에게서 구해 주게나!"))
+    t.feed(NpcLine("t", "9", "혈족의 군주 크루톡", "박살 내주마!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", "마티키", "이 빌어먹을 우리를 열어 주게!"))
+    assert f["boss"] == "killed"

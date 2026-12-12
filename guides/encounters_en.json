@@ -147,7 +147,9 @@
                   {"speaker": "The Hooded One", "text": "piece", "label": "", "kill": true}
                 ]},
     "g4_1_2":  {"bosses": ["Krutog, Lord of Kin"],
+                "_note": "Krutog has no death line: caged Matiki's 'Open this bloody cage!' right after the kill (game text Matiki_Wild_Krutog_OpenCage; Korean logs 0.x and 1.0)",
                 "markers": [
+                  {"speaker": "Matiki", "text": "Open this bloody cage", "label": "", "kill": true},
                   {"speaker": "The Hooded One", "text": "find the others", "label": "", "kill": true},
                   {"speaker": "The Hooded One", "text": "piece", "label": "", "kill": true}
                 ]},

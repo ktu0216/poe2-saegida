@@ -123,7 +123,9 @@
                   {"speaker": "두건 쓴 자", "text": "조각", "label": "", "kill": true}
                 ]},
     "g4_1_2":  {"bosses": ["혈족의 군주 크루톡"],
+                "_note": "크루톡은 처치 대사가 없다. 처치 뒤 우리에 갇힌 마티키 '이 빌어먹을 우리를 열어 주게!' (Matiki_Wild_Krutog_OpenCage, 0.x·1.0 로그 모두 처치 직후 한 번)",
                 "markers": [
+                  {"speaker": "마티키", "text": "우리를 열어 주게", "label": "", "kill": true},
                   {"speaker": "두건 쓴 자", "text": "조각", "label": "", "kill": true}
                 ]},
     "g4_7":    {"label": "하늘의 재앙",
