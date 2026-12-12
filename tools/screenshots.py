@@ -25,12 +25,13 @@ from poe2_overlay.guide import Guide  # noqa: E402
 from poe2_overlay.i18n import t  # noqa: E402
 from poe2_overlay.items import compare, parse_item  # noqa: E402
 from poe2_overlay.logparse import AreaEntered, LevelUp, NpcLine, PassivePoints, Reward, SceneName  # noqa: E402
-from poe2_overlay.rewards import RewardTable, load_passive_sources  # noqa: E402
+from poe2_overlay.rewards import RewardTable, load_passive_sources, passives_for_game  # noqa: E402
 from poe2_overlay.timing import timer_view  # noqa: E402
 from poe2_overlay.tracker import Character, Snapshot, Tracker  # noqa: E402
 from poe2_overlay.ui import Overlay  # noqa: E402
 
 OUT = ROOT / "docs" / "images"
+LEAGUE = "Conquerors of Wraeclast"  # 1.0 도전 리그
 SETTINGS = {"window": {"w": 420}, "opacity": 0.9, "font_size": 13}
 
 TEXT = {
@@ -98,15 +99,23 @@ def save_gif(name: str, frames: list[QImage], durations: list[int]) -> None:
     print("saved", name + ".gif")
 
 
+def campaign(lang: str):
+    """1.0 캠페인 (막간 없음, 액트 5·6): 앱의 _fit_campaign 과 같게 가이드·보상·퀘스트 패시브를 거른다."""
+    sources = passives_for_game(load_passive_sources(config.data_file("quest_passives", lang)), True)
+    guide = Guide.load(ROOT / "guides" / f"default_{lang}.csv").for_game(True)
+    rewards = RewardTable.load(config.data_file("rewards", lang)).for_game(True, load_passive_sources(config.data_file("quest_passives", lang)))
+    return guide, rewards, sources
+
+
 def flow(lang: str, app: QApplication) -> None:
     """진행 흐름 GIF: 그렐우드 → 붉은 계곡 → (오벨리스크) → 보스 전투(간단 모드) → 처치 → 마을 단계."""
     tx = TEXT[lang]
-    guide = Guide.load(ROOT / "guides" / f"default_{lang}.csv")
+    guide, rewards, sources = campaign(lang)
     enc = Encounters.load(config.data_file("encounters", lang))
-    rewards = RewardTable.load(config.data_file("rewards", lang))
     tips = config.load_zone_tips(config.data_file("zone_tips", lang))
     tr = Tracker(guide, encounters=enc)
-    tr.league = "Rise of the Abyssal"
+    tr.passive_sources = sources
+    tr.league = LEAGUE
     for ev in (AreaEntered(ts(0), "1", "G1_1", 1, "1"), LevelUp(ts(2), "1", tx["name"], tx["cls"], 2),
                AreaEntered(ts(4), "1", "G1_town", 15, "2"), AreaEntered(ts(5), "1", "G1_2", 2, "3"),
                Reward(ts(12), "1", tx["name"], tx["reward"]), LevelUp(ts(13), "1", tx["name"], tx["cls"], 4),
@@ -163,13 +172,12 @@ def gem_plan(lang: str) -> tuple[GemPlan, GemNames]:
 def scenes(lang: str, app: QApplication) -> None:
     i18n.set_lang(lang)
     tx = TEXT[lang]
-    guide = Guide.load(ROOT / "guides" / f"default_{lang}.csv")
+    guide, rewards, sources = campaign(lang)
     enc = Encounters.load(config.data_file("encounters", lang))
-    rewards = RewardTable.load(config.data_file("rewards", lang))
     tips = config.load_zone_tips(config.data_file("zone_tips", lang))
     tr = Tracker(guide, encounters=enc)
-    tr.passive_sources = load_passive_sources(config.data_file("quest_passives", lang))
-    tr.league = "Rise of the Abyssal"
+    tr.passive_sources = sources
+    tr.league = LEAGUE
     feed = tr.feed
     feed(AreaEntered(ts(0), "1", "G1_1", 1, "11"))
     feed(LevelUp(ts(2), "1", tx["name"], tx["cls"], 2))
@@ -222,12 +230,12 @@ def scenes(lang: str, app: QApplication) -> None:
 
     # 3-1. 시세 (Ctrl+C → 2초 안 Ctrl+V): 거래소에 묻지 않고 예시 매물로 같은 카드를 그린다
     data = TradeData.from_json(json.loads((ROOT / "tests" / "fixtures" / "trade_ko_min.json").read_text(encoding="utf-8")))
-    data.leagues = {"Rise of the Abyssal": "Rise of the Abyssal"}  # 패널과 같은 리그
+    data.leagues = {LEAGUE: LEAGUE}  # 패널과 같은 리그
     q = build_query(tx["ring_new"], data, 45)
     sale = [(15, "exalted", 15), (18, "exalted", 18), (20, "exalted", 20), (25, "exalted", 25), (30, "exalted", 30),
             (1, "chaos", 55), (60, "exalted", 60), (80, "exalted", 80), (120, "exalted", 120), (1, "divine", 340)]
     res = Result(37, [Listing(a, c, "", "", ex) for a, c, ex in sale], "https://www.pathofexile.com/trade2")
-    head, body, color, tools = pricecard.card(q, res, data, "Rise of the Abyssal", False, lang)
+    head, body, color, tools = pricecard.card(q, res, data, LEAGUE, False, lang)
     render(o, item_msg=item_msg, item_color="#8fd18b", price_msg=body, price_color=color, price_tools=tools,
            price_head=head)
     compose(f"price_check_{lang}", o)
@@ -254,15 +262,15 @@ def scenes(lang: str, app: QApplication) -> None:
     # 7. 엔드게임 (캠페인을 끝낸 캐릭터)
     end = Character(name=tx["name"], cls="Gemling Legionnaire" if lang == "en" else "젬링 리저네어", level=91,
                     zone="mapcrypt", area_name="Crypt" if lang == "en" else "납골당", area_level=80,
-                    league="Rise of the Abyssal", mode="소프트코어", deaths=12, play_seconds=40000.0,
+                    league=LEAGUE, mode="소프트코어", deaths=12, play_seconds=40000.0,
                     ascendancy=["AscendancyMercenary3Notable1"] * 8,
-                    splits={"액트 1": 0, "액트 2": 5800, "액트 3": 12200, "액트 4": 21000, "막간 1": 30200,
-                            "막간 2": 33100, "막간 3": 35200, "엔드게임": 37900})
+                    splits={"액트 1": 0, "액트 2": 5800, "액트 3": 12200, "액트 4": 21000, "액트 5": 28500,
+                            "액트 6": 33800, "엔드게임": 37900})
     eg = endgame.Summary(7, 262.0, 1, 130, "Crypt" if lang == "en" else "납골당", 154.0,
                          [("재의 중재자" if lang == "ko" else "The Arbiter of Ash", 2, 1, 0, True)])
-    snap = Snapshot(end, True, guide.steps[-1], [], None, False, len(guide.steps), "Rise of the Abyssal")
+    snap = Snapshot(end, True, guide.steps[-1], [], None, False, len(guide.steps), LEAGUE)
     o = overlay()
-    end.passive_points = 24
+    end.passive_points = 20  # 1.0 퀘스트 패시브 전부
     got = [line for slot in rewards.slots for line in slot.options[0]]  # 보상을 다 받은 캐릭터
     o.render(snap, "", rewards.evaluate(got), rewards.quest_passive_total, timer_view(end, {}, 0.0), endgame=eg)
     app.processEvents()
