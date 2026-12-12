@@ -128,7 +128,7 @@ p1_4,Holten,Go to Holten Estate
 p1_6,Holten Estate,Kill 「Wulfric」 and 「Elswyth」 → town
 p1_town,The Refuge,Return to Kingsmarch
 g4_town,Kingsmarch,[0.x] Talk to the Hooded One → use the Book of Specialisation (+2 passives) → travel to Oriath (The Ziggurat Refuge)
-g4_town,Kingsmarch,[1.0] Talk to the Hooded One → sail to Oriath
+g4_town,Kingsmarch,[1.0] Talk to the Hooded One → talk to Makoru and pick 「Travel to Oriath」
 g5_1,Oriath Harbour,[1.0] Free the crucified Cedrus → City Walls → kill 「Odyg, the Watch Sergeant」 → The Hideaway
 g5_town,The Hideaway,[1.0] Talk to Cedrus and the Hooded One · ask Elwynian about the Well → Slums of Theopolis
 g5_2,Slums of Theopolis,[1.0] Find the entrance to the Cisterns (「Ursea, Matron of the Slumborn」)
