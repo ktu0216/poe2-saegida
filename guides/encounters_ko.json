@@ -133,6 +133,11 @@
                 "markers": [
                   {"speaker": "두건 쓴 자", "text": "조각", "label": "", "kill": true}
                 ]},
+    "g5_1":    {"bosses": ["경계 담당관 오디그"],
+                "_note": "1.0 액트 5. 오디그는 처치 대사가 없고 처치 뒤 세드루스 '이렇게 될 필요는 없었다, 오디그' (Cedrus_OdygDefeated, 1.0 로그 2026-12-13)",
+                "markers": [
+                  {"speaker": "세드루스", "text": "이렇게 될 필요는 없었다", "label": "", "kill": true}
+                ]},
     "g4_4_1":  {"task_label": "시험",
                 "markers": [
                   {"speaker": "카옴", "text": "미소를 보낸다", "label": "", "task": "카옴"},

@@ -820,3 +820,16 @@ def test_krutog_kill_by_caged_matiki():
     assert f["boss"] == "engaged"
     t.feed(NpcLine("t", "9", "마티키", "이 빌어먹을 우리를 열어 주게!"))
     assert f["boss"] == "killed"
+
+
+def test_odyg_kill_by_cedrus():
+    """1.0 액트 5 오디그: 처치 대사가 없고 세드루스 '이렇게 될 필요는 없었다, 오디그' = 처치 (2026-12-13 로그)."""
+    g = Guide(parse_csv("id,area_name,quest\ng5_1,오리아스 항구,오디그 처치\ng5_town,은신처,마을"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G5_1", 54), LevelUp("t", "9", "a", "듀얼리스트", 54))
+    t.feed(NpcLine("t", "9", "세드루스", "이보게! 투사여... 날 좀 내려 주겠나?"))
+    t.feed(NpcLine("t", "9", "경계 담당관 오디그", "둘 다 살아서 나가진 못한다!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", "세드루스", "이렇게 될 필요는 없었다, 오디그... 하지만 네가 선택한 길이지."))
+    assert f["boss"] == "killed"

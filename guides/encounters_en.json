@@ -158,6 +158,11 @@
                   {"speaker": "The Hooded One", "text": "find the others", "label": "", "kill": true},
                   {"speaker": "The Hooded One", "text": "piece", "label": "", "kill": true}
                 ]},
+    "g5_1":    {"bosses": ["Odyg, the Watch Sergeant", "Odyg, Watch Sergeant"],
+                "_note": "1.0 act 5. Odyg has no death line: Cedrus after the kill (game text Cedrus_OdygDefeated; Korean log 2026-12-13)",
+                "markers": [
+                  {"speaker": "Cedrus", "text": "It could've been different", "label": "", "kill": true}
+                ]},
     "g4_4_1":  {"task_label": "Trial",
                 "_note": "All three trial lines confirmed in the log (2026-10-11): '… smiles upon your strength / bravery / fluidity'",
                 "markers": [
