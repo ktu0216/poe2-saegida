@@ -50,3 +50,10 @@ def test_rewards_for_game():
         old = table.for_game(False, passives)
         assert not any(s.act == "액트 5" for s in old.slots) and old.quest_passive_total == 24
         assert len(passives_for_game(passives, False)) == 12
+
+
+def test_season_league_when_game_config_is_blank():
+    # 2026-12-12: 1.0 새 리그 캐릭터인데 poe2_production_Config.ini 의 league_selected= 가 비어 있음 → 패널에 리그가 안 보였다
+    from poe2_overlay import config
+    assert config.season_league("1.0.0") == "Conquerors of Wraeclast" == config.season_league("1.0")
+    assert config.season_league("0.5.5") == "" and config.season_league("") == "" and config.season_league("1.01") == ""

@@ -111,6 +111,15 @@ def find_game_config() -> Optional[Path]:
     return None
 
 
+# 게임 버전별 도전 리그 (패치 노트). 1.0 은 새 리그 캐릭터를 만들어도 설정의 league_selected 를 비워 둔다 (2026-12-12)
+SEASON_LEAGUE = {"1.0": "Conquerors of Wraeclast"}  # 레이클라스트의 정복자들
+
+
+def season_league(game_version: str) -> str:
+    """게임 버전(1.0.0)의 도전 리그. 모르면 ""."""
+    return next((lg for v, lg in SEASON_LEAGUE.items() if game_version == v or game_version.startswith(v + ".")), "")
+
+
 def read_league(path: Optional[Path]) -> str:
     if not path:
         return ""

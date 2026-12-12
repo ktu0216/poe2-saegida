@@ -414,7 +414,8 @@ class Controller:
         self._cfg_mtime = mtime
         self.active_builds = config.read_active_builds(cfg)  # 캐릭터 -> 빌드 플래너 이름
         self.rescan_builds(force=True)  # 빌드를 새로 받았을 수 있다
-        league = config.read_league(cfg)
+        # 비어 있으면(1.0) 이번 버전의 도전 리그로 본다 — 스탠다드는 게임이 이름을 적어 둔다
+        league = config.read_league(cfg) or config.season_league(self.settings.get("game_version", ""))
         if league == self.tracker.league:
             return True
         # 캐릭터에는 지역에 들어갈 때 적용한다. 여기서 바로 넣으면 캐릭터 선택 화면에서 다른 리그를 고를 때
@@ -475,6 +476,7 @@ class Controller:
             self.settings["game_version"] = v
             self.settings["game_version_at"] = time.time()  # 이전에 받은 거래소 데이터(옵션·젬 목록)는 다시 받는다
             self.trade_data.clear()
+            self._cfg_mtime = None  # 리그를 다시 정한다 (버전별 도전 리그)
             if save:
                 config.save_settings(self.settings)
                 self._apply_campaign()
