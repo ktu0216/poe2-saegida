@@ -69,6 +69,7 @@
     "g2_12":   {"bosses": ["흉물 자만라"],
                 "markers": [
                   {"speaker": "백작 부인", "text": "또 너냐", "label": "", "soon": true},
+                  {"speaker": "흉물 자만라", "text": "억압자는 제가 막겠습니다", "label": "1페이즈 끝", "phase": true},
                   {"speaker": "흉물 자만라", "text": "모래여, 내 뜻대로", "label": "2페이즈", "phase": true},
                   {"speaker": "흉물 자만라", "text": "아무것도 이루지 못했다", "label": "", "kill": true}
                 ]},

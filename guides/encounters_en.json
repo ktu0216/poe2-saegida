@@ -86,6 +86,7 @@
                 "_note": "'Die... foolish Sekhema!' comes before the death line, so it is not a kill signal",
                 "markers": [
                   {"speaker": "The Countess", "text": "You again", "label": "", "soon": true},
+                  {"speaker": "Jamanra, the Abomination", "text": "hold this oppressor at bay", "label": "Phase 1 over", "phase": true},
                   {"speaker": "Jamanra, the Abomination", "text": "Sands, bend to my will", "label": "Phase 2", "phase": true},
                   {"speaker": "Jamanra, the Abomination", "text": "accomplished... nothing", "label": "", "kill": true}
                 ]},
