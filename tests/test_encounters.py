@@ -299,6 +299,24 @@ def test_doryani_signals():
     assert f["boss"] == "killed"
 
 
+
+def test_doryani_signals_with_1_0_title():
+    """1.0 로그 화자는 칭호가 붙는다: '왕실 마석학자 도리아니' (2026-12-12 tu_cw_i)."""
+    from poe2_overlay.tracker import same_speaker
+    assert same_speaker("왕실 마석학자 도리아니", "도리아니") and same_speaker("Doryani, Royal Thaumaturge", "Doryani")
+    assert not same_speaker("도리아니2", "도리아니") and not same_speaker("알바", "바")
+    g = Guide(parse_csv("id,area_name,quest\ng3_17,검은 내실,도리아니 처치\ng3_town,지구라트 야영지,마을"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G3_17", 45), LevelUp("t", "9", "a", "듀얼리스트", 44))
+    who = "왕실 마석학자 도리아니"
+    t.feed(NpcLine("t", "9", who, "그래... 최후의 전야에 앗조아틀의 악마가 마침내 나를 찾아왔구나!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", who, "아직 끝이 아니다."))
+    assert f["marker"] == "2페이즈"
+    t.feed(NpcLine("t", "9", who, "으윽... 어떻게 이런 일이... 그렇게 애썼는데. 그렇게 희생했는데..."))
+    assert f["boss"] == "killed"
+
 def test_tasks_count_trials_in_any_order():
     g = Guide(parse_csv("g4_4_1,히네코라의 눈,시험 3개\ng4_4_2,죽음의 전당,하얀 야마\n"), "t")
     t = Tracker(g, encounters=ENC)

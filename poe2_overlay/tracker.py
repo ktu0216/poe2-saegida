@@ -123,6 +123,11 @@ def zone_act(code: str) -> str:
     return act_label(code)
 
 
+def same_speaker(who: str, name: str) -> bool:
+    """로그 화자가 이름과 같거나 칭호만 붙은 경우 (1.0: '왕실 마석학자 도리아니', 'Doryani, Royal Thaumaturge')."""
+    return who == name or who.endswith(" " + name) or who.startswith(name + ", ")
+
+
 @dataclass
 class Character:
     name: str
@@ -407,7 +412,7 @@ class Tracker:
             return
         step_zone = self._step_zone(c) or c.zone
         if sub := self._subzone(step_zone, c.zone):  # 하위 지역 보스 (집정관의 능묘 등)
-            if ev.who == sub.boss:
+            if same_speaker(ev.who, sub.boss):
                 f.setdefault("sub", {})[sub.label] = "engaged"
                 f["last_line"] = ev.ts
             return
@@ -416,12 +421,13 @@ class Tracker:
             return
         if self._dead_here:
             return
-        if ev.who in enc.bosses:
+        boss_line = any(same_speaker(ev.who, b) for b in enc.bosses)
+        if boss_line:
             f["last_line"] = ev.ts  # 마지막 보스 대사 시각 (조용해지면 일반 패널로)
         engaged = f.get("boss") == "engaged"
         killed = f.get("boss") == "killed"
         for m in enc.markers:
-            if ev.who == m.speaker and m.text in ev.text:
+            if same_speaker(ev.who, m.speaker) and m.text in ev.text:
                 if m.done:
                     f["done"] = True
                 if m.task:  # 할 일 체크 (보스 전투와 별개)
@@ -440,10 +446,10 @@ class Tracker:
                     return
                 if m.label and (not engaged or m.phase):  # 전투 중 다시 나온 진행 대사로 표시를 되돌리지 않는다
                     f["marker"] = m.label
-                if m.engage or (m.phase and ev.who in enc.bosses):
+                if m.engage or (m.phase and boss_line):
                     f["boss"] = "engaged"
                 return  # 보스가 말한 진행 대사(의식 등)는 전투로 보지 않는다
-        if f.get("boss") != "killed" and (ev.who in enc.bosses or (f.get("soon") and ev.who in enc.engage_after_soon)):
+        if f.get("boss") != "killed" and (boss_line or (f.get("soon") and ev.who in enc.engage_after_soon)):
             f["boss"] = "engaged"
 
     def _on_new_character(self) -> None:
