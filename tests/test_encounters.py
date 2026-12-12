@@ -152,6 +152,12 @@ def test_geonor_phase1_counts_only_after_countess():
     feed(t, NpcLine("t", "1", "백작 부인", "여보, 이 침입자에겐 …"),
          NpcLine("t", "1", "지오너 백작", "이번엔 생포할 생각이 없다. 내가 직접 머리를 베어 주마!"))
     assert t.snapshot().flags["boss"] == "engaged"
+    # 1.0 실제 로그 (2026-12-12): 1페이즈 끝 → 늑대 변신(2페이즈)은 백작이 말한다 — 늑대 이름 대사보다 먼저
+    feed(t, NpcLine("t", "1", "지오너 백작", "오리아나! 우리를 열어라. 짐승을 풀어줘라! 네가 약속한 걸 내놓아라!"))
+    assert t.snapshot().flags["marker"] == "1페이즈 끝"
+    feed(t, NpcLine("t", "1", "지오너 백작", "내가! 지금껏! 모든! 걸! 줬는데!"))
+    f = t.snapshot().flags
+    assert f["marker"] == "2페이즈 (늑대)" and f["boss"] == "engaged"
 
 
 GUIDE2 = Guide(parse_csv("""
