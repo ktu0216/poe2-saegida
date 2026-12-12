@@ -59,7 +59,11 @@
                   {"speaker": "Risu, Faridun Defector", "text": "break the lock", "label": "", "kill": true},
                   {"speaker": "Risu, Faridun Defector", "text": "Winds praise you", "label": "Risu rescued", "kill": true}
                 ]},
-    "g2_2":    {"bosses": ["Balbala", "Balbala, the Traitor"], "_note": "Log speaker is just \"Balbala\". No death line (leaving the area = kill)"},
+    "g2_2":    {"bosses": ["Balbala", "Balbala, the Traitor"], "_note": "1.0 Korean log speaker: '배반자 발바라' (Balbala, the Traitor)",
+                "markers": [
+                  {"speaker": "Balbala", "text": "worthy adversary", "label": "", "kill": true},
+                  {"speaker": "Balbala, the Traitor", "text": "worthy adversary", "label": "", "kill": true}
+                ]},
     "g2_3":    {"bosses": ["Jamanra, the Risen King"],
                 "_note": "Gate 2/3: '…all three gates…' (Korean logs: this line comes ~20 s before 'show these demons no mercy' in every run; the English run had no mercy line)",
                 "markers": [
