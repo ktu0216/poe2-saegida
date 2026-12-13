@@ -833,3 +833,16 @@ def test_odyg_kill_by_cedrus():
     assert f["boss"] == "engaged"
     t.feed(NpcLine("t", "9", "세드루스", "이렇게 될 필요는 없었다, 오디그... 하지만 네가 선택한 길이지."))
     assert f["boss"] == "killed"
+
+
+def test_paulius_by_essie_lines():
+    """1.0 아홉의 요람: 파울리우스는 말이 없고 엣시 대사로 전투·처치 (2026-12-13 로그)."""
+    g = Guide(parse_csv("id,area_name,quest\ng5_13,아홉의 요람,파울리우스\ng5_14,행진의 전당,네로"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G5_13", 59), LevelUp("t", "9", "a", "듀얼리스트", 56))
+    t.feed(NpcLine("t", "9", "사라진 아이 엣시", "믿을 수가 없어..."))
+    t.feed(NpcLine("t", "9", "사라진 아이 엣시", "네... 네 짓이구나! 네가 그런 거야! 파울리우스! 이 이단자를 죽여야 해!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", "사라진 아이 엣시", "뭐야!? 죽으면 안 돼! 나를 지켜야지! 일어나! 이 바보야!"))
+    assert f["boss"] == "killed"

@@ -173,6 +173,12 @@
                 "markers": [
                   {"speaker": "Phanos, Last Disciple of Auria", "text": "I have found your next", "label": "", "kill": true}
                 ]},
+    "g5_13":   {"label": "Paulius",
+                "_note": "1.0 act 5. Paulius is silent, Essie speaks for him: 'kill this heretic' = fight start (Korean log), 'You can't die! You're supposed to protect me' = kill (Essie_Combat_OnPauliusDeath)",
+                "markers": [
+                  {"speaker": "Essie, the Missing Child", "text": "heretic", "label": "", "engage": true},
+                  {"speaker": "Essie, the Missing Child", "text": "You're supposed to protect me", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [
