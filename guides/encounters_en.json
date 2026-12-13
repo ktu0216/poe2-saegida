@@ -163,6 +163,11 @@
                 "markers": [
                   {"speaker": "Cedrus", "text": "It could've been different", "label": "", "kill": true}
                 ]},
+    "g5_2":    {"bosses": ["Ursea, Matron of the Slumborn"],
+                "_note": "1.0 act 5. No death line in the game data (Midwife_*): leaving the area counts as the kill. 'Your time has come' = Midwife_Phase_Change",
+                "markers": [
+                  {"speaker": "Ursea, Matron of the Slumborn", "text": "Your time has come", "label": "Phase 2", "phase": true}
+                ]},
     "g4_4_1":  {"task_label": "Trial",
                 "_note": "All three trial lines confirmed in the log (2026-10-11): '… smiles upon your strength / bravery / fluidity'",
                 "markers": [

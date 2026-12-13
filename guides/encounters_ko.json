@@ -138,6 +138,11 @@
                 "markers": [
                   {"speaker": "세드루스", "text": "이렇게 될 필요는 없었다", "label": "", "kill": true}
                 ]},
+    "g5_2":    {"bosses": ["빈민층의 대모 우르시"],
+                "_note": "1.0 액트 5. 게임 데이터(Midwife_*)에 처치 대사가 없다 → 지역을 떠나면 처치. '네 최후가 도래했구나' = Midwife_Phase_Change (2026-12-13 로그)",
+                "markers": [
+                  {"speaker": "빈민층의 대모 우르시", "text": "네 최후가 도래했구나", "label": "2페이즈", "phase": true}
+                ]},
     "g4_4_1":  {"task_label": "시험",
                 "markers": [
                   {"speaker": "카옴", "text": "미소를 보낸다", "label": "", "task": "카옴"},
