@@ -172,6 +172,28 @@
                   {"speaker": "구원자 루메리우스", "text": "어찌 이럴 수 있습니까, 어머니", "label": "2페이즈", "phase": true},
                   {"speaker": "구원자 루메리우스", "text": "실망시켜 죄송합니다", "label": "", "kill": true}
                 ]},
+    "g6_2":    {"bosses": ["신성의 세케마 아살라"],
+                "_note": "1.0 액트 6. 사망 대사 '물은 내 것이다'(AscendedAsala_Death)는 로그에 안 나올 때가 있어 두건 쓴 자 '수고했다. 제때 왔군'(Mentor_A6_AfterAsala)도 처치로 (2026-12-13)",
+                "markers": [
+                  {"speaker": "신성의 세케마 아살라", "text": "일곱 물은 내 것이다", "label": "2페이즈", "phase": true},
+                  {"speaker": "신성의 세케마 아살라", "text": "물은 내 것이다!", "label": "", "kill": true},
+                  {"speaker": "두건 쓴 자", "text": "수고했다. 제때 왔군", "label": "", "kill": true}
+                ]},
+    "g6_3":    {"bosses": ["비범한 자 도리아니"],
+                "_note": "1.0 액트 6. 처치 뒤 두건 쓴 자 '마석학자는 견딘다'(Mentor_A6_AfterDoryani) — 게임 데이터, 로그 미확인",
+                "markers": [
+                  {"speaker": "두건 쓴 자", "text": "마석학자는 견딘다", "label": "", "kill": true}
+                ]},
+    "g6_4":    {"bosses": ["나쿠라마코이 타바카이"],
+                "_note": "1.0 액트 6. 처치 뒤 두건 쓴 자 '아직 살아 있군'(Mentor_A6_AfterTavakai) — 게임 데이터, 로그 미확인",
+                "markers": [
+                  {"speaker": "두건 쓴 자", "text": "아직 살아 있군", "label": "", "kill": true}
+                ]},
+    "g6_5":    {"bosses": ["분열된 자 오리아나"],
+                "_note": "1.0 액트 6. 처치 뒤 두건 쓴 자 '하지만 그 대가는 뭐지, 오리아나'(Mentor_A6_AfterOrianaFight) — 게임 데이터, 로그 미확인",
+                "markers": [
+                  {"speaker": "두건 쓴 자", "text": "그 대가는 뭐지, 오리아나", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["흥행사 아르만도"],
                 "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
                 "markers": [

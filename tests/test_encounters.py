@@ -864,3 +864,15 @@ def test_nero_phase_and_kill():
     assert f["marker"] == "2페이즈"
     t.feed(NpcLine("t", "9", who, "으윽! 안 돼! <i>{안 돼!} 굴복하지 않겠다!"))
     assert f["boss"] == "killed"
+
+
+def test_asala_dream_kill_by_hooded_one():
+    """1.0 아살라의 꿈: 사망 대사 없이 두건 쓴 자 '수고했다. 제때 왔군' 으로 처치 (2026-12-13 로그)."""
+    g = Guide(parse_csv("id,area_name,quest\ng6_2,아살라의 꿈,아살라\ng6_1,타락한 광야,광야"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G6_2", 61), LevelUp("t", "9", "a", "듀얼리스트", 63))
+    t.feed(NpcLine("t", "9", "신성의 세케마 아살라", "두려워 마라! 내게 모든 것을 바쳐라! 그것이... 네 의무다!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", "두건 쓴 자", "수고했다. 제때 왔군."))
+    assert f["boss"] == "killed"

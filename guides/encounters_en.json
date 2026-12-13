@@ -197,6 +197,28 @@
                   {"speaker": "Lumerius, the Saviour", "text": "How can this be, mother", "label": "Phase 2", "phase": true},
                   {"speaker": "Lumerius, the Saviour", "text": "I have failed you", "label": "", "kill": true}
                 ]},
+    "g6_2":    {"bosses": ["Asala, the Divine Sekhema"],
+                "_note": "1.0 act 6. Death line may be missing from the log, so the Hooded One's after-fight line also counts (Mentor_A6_AfterAsala)",
+                "markers": [
+                  {"speaker": "Asala, the Divine Sekhema", "text": "The seven waters are mine", "label": "Phase 2", "phase": true},
+                  {"speaker": "Asala, the Divine Sekhema", "text": "No! The waters are mine", "label": "", "kill": true},
+                  {"speaker": "The Hooded One", "text": "You made it in time", "label": "", "kill": true}
+                ]},
+    "g6_3":    {"bosses": ["Doryani, the Prodigium"],
+                "_note": "1.0 act 6. Game data Mentor_A6_AfterDoryani, unverified in a log",
+                "markers": [
+                  {"speaker": "The Hooded One", "text": "The Thaumaturge endures", "label": "", "kill": true}
+                ]},
+    "g6_4":    {"bosses": ["Tavakai, the Ngakuramakoi"],
+                "_note": "1.0 act 6. Game data Mentor_A6_AfterTavakai, unverified in a log",
+                "markers": [
+                  {"speaker": "The Hooded One", "text": "He still lives", "label": "", "kill": true}
+                ]},
+    "g6_5":    {"bosses": ["Oriana, the Fractured"],
+                "_note": "1.0 act 6. Game data Mentor_A6_AfterOrianaFight, unverified in a log",
+                "markers": [
+                  {"speaker": "The Hooded One", "text": "But at what cost, Oriana", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [
