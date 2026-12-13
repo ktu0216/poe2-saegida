@@ -130,7 +130,7 @@ g4_town,Kingsmarch,[1.0] Talk to the Hooded One → talk to Makoru and pick 「T
 g5_1,Oriath Harbour,[1.0] Free the crucified Cedrus → City Walls → kill 「Odyg, the Watch Sergeant」 → The Hideaway
 g5_town,The Hideaway,[1.0] Talk to Cedrus and the Hooded One · ask Elwynian about the Well → Slums of Theopolis
 g5_2,Slums of Theopolis,[1.0] Find the entrance to the Cisterns (「Ursea, Matron of the Slumborn」)
-g5_3_1,The Cisterns,[1.0] Kill 「The Vermin Lord」 · destroy the Roach Nests on the Waterwheel → Plaza of Patrons
+g5_3_1,The Cisterns,[1.0] Kill 「The Vermin Lord」 · destroy the Roach Nests on the Waterwheel → get the 「Mysterious Vial」 from Elwynian in town and use it (+5% maximum Life) → Plaza of Patrons
 g5_5,Plaza of Patrons,[1.0] 「The Profane Colossus」 · 「Gnaeus, the Fell Sculptor」 · The Grand Arena (optional, Book of Specialisation) → find the Eternal Pantheon
 g5_6,The Grand Arena,[1.0] Kill 「Thrax, Cyclops of Trarthus」 → pick up Veronica → Book of Specialisation in town
 g5_7,Eternal Pantheon,[1.0] 「Phanos, Last Disciple of Auria」 → interact with the Hooded One on the opposite side to open the door → Temple of Innocence → follow Cedrus and the Hooded One → The Hallowed Tombs
