@@ -438,6 +438,7 @@ EN: dict[str, str] = {
     "캠페인": "Campaign",
     "캠페인 완주": "Campaign complete",
     "🏁 완주": "🏁 Complete",
+    "💡 받았는지는 패시브 트리 가운데 원에서 확인 (밝으면 받음 · 어두우면 아직 · ?는 엔드게임)": "💡 Check the ring around the centre of the passive tree (lit = received · dark = not yet · ? = endgame)",
     "🏁 캠페인 완주! 완주 카드 저장: {p}": "🏁 Campaign complete! Card saved: {p}",
     "완주 카드 저장: {p}": "Campaign card saved: {p}",
     "LiveSplit 파일 저장: {p}": "LiveSplit file saved: {p}",

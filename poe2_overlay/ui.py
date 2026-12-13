@@ -113,6 +113,10 @@ def _reward_list(rewards: list[SlotState]) -> str:
             else:
                 out.append(f'<div style="color:{TEXT}">○ {html.escape(r.slot.list_label)}'
                            f' <span style="color:{DIM}">— {html.escape(r.slot.source)}</span></div>')
+    if not all(r.done for r in rewards):
+        # 아이템 사용 보상은 로그에 안 남는다 → 게임 안에서 확인하는 곳 (1.0: 패시브 트리 가운데 원 둘레의 보상 노드)
+        out.append(f'<div style="color:{DIM};margin-top:4px">'
+                   f'{t("💡 받았는지는 패시브 트리 가운데 원에서 확인 (밝으면 받음 · 어두우면 아직 · ?는 엔드게임)")}</div>')
     return "".join(out)
 
 
