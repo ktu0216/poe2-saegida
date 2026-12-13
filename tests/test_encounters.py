@@ -876,3 +876,15 @@ def test_asala_dream_kill_by_hooded_one():
     assert f["boss"] == "engaged"
     t.feed(NpcLine("t", "9", "두건 쓴 자", "수고했다. 제때 왔군."))
     assert f["boss"] == "killed"
+
+
+def test_beast_by_hooded_one_english_lines_on_korean_client():
+    """1.0 악몽의 연결부 짐승: 한국어 클라이언트에 영어로 찍힌 두건 쓴 자 대사 (2026-12-13 로그)."""
+    g = Guide(parse_csv("id,area_name,quest\ng6_6_2,악몽의 연결부,짐승\ng_endgame_town,지구라트 피난처,도리아니"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G6_6_2", 64), LevelUp("t", "9", "a", "듀얼리스트", 64))
+    t.feed(NpcLine("t", "9", "두건 쓴 자", "You must subdue it. Alone!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["marker"] == "혼자 제압" and f.get("boss") != "killed"
+    t.feed(NpcLine("t", "9", "두건 쓴 자", "And so at last... it is done!"))
+    assert f["boss"] == "killed"

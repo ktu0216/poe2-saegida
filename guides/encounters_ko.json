@@ -194,6 +194,16 @@
                 "markers": [
                   {"speaker": "두건 쓴 자", "text": "그 대가는 뭐지, 오리아나", "label": "", "kill": true}
                 ]},
+    "g6_6_2":  {"bosses": ["짐승"],
+                "_note": "1.0 액트 6 최종. 짐승은 말이 없다. 두건 쓴 자 BeastPostFight 대사로: '혼자 제압해야' = 혼자 제압 (처치 4분 전), 'it is done'/'끝없는 추방과' = 처치. 1.0.0.3 한국어 클라이언트에서 이 두 줄은 영어로 찍혔다 (2026-12-13 로그) — 한·영 둘 다 넣는다",
+                "markers": [
+                  {"speaker": "두건 쓴 자", "text": "온 힘을 다해 저항할", "label": "", "engage": true},
+                  {"speaker": "두건 쓴 자", "text": "It will resist us with all its power", "label": "", "engage": true},
+                  {"speaker": "두건 쓴 자", "text": "네가 혼자가 제압해야", "label": "혼자 제압", "phase": true},
+                  {"speaker": "두건 쓴 자", "text": "You must subdue it", "label": "혼자 제압", "phase": true},
+                  {"speaker": "두건 쓴 자", "text": "끝없는 추방과", "label": "", "kill": true},
+                  {"speaker": "두건 쓴 자", "text": "And so at last", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["흥행사 아르만도"],
                 "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
                 "markers": [

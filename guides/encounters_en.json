@@ -219,6 +219,13 @@
                 "markers": [
                   {"speaker": "The Hooded One", "text": "But at what cost, Oriana", "label": "", "kill": true}
                 ]},
+    "g6_6_2":  {"bosses": ["The Beast"],
+                "_note": "1.0 act 6 final. The Beast is silent; Hooded One PreFight = engage, 'subdue it. Alone' = phase (4 min before the end), 'And so at last' = kill (2026-12-13 log)",
+                "markers": [
+                  {"speaker": "The Hooded One", "text": "It will resist us with all its power", "label": "", "engage": true},
+                  {"speaker": "The Hooded One", "text": "You must subdue it", "label": "Subdue alone", "phase": true},
+                  {"speaker": "The Hooded One", "text": "And so at last", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [
