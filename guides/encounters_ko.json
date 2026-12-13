@@ -143,6 +143,11 @@
                 "markers": [
                   {"speaker": "빈민층의 대모 우르시", "text": "네 최후가 도래했구나", "label": "2페이즈", "phase": true}
                 ]},
+    "g5_7":    {"bosses": ["아우리아의 마지막 신봉자 파노스"],
+                "_note": "1.0 액트 5. 처치 대사 = Phanos_FallenGodBoss_Death (2026-12-13 로그)",
+                "markers": [
+                  {"speaker": "아우리아의 마지막 신봉자 파노스", "text": "운반자를 찾았다", "label": "", "kill": true}
+                ]},
     "g4_4_1":  {"task_label": "시험",
                 "markers": [
                   {"speaker": "카옴", "text": "미소를 보낸다", "label": "", "task": "카옴"},
