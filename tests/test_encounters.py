@@ -846,3 +846,21 @@ def test_paulius_by_essie_lines():
     assert f["boss"] == "engaged"
     t.feed(NpcLine("t", "9", "사라진 아이 엣시", "뭐야!? 죽으면 안 돼! 나를 지켜야지! 일어나! 이 바보야!"))
     assert f["boss"] == "killed"
+
+
+def test_nero_phase_and_kill():
+    """1.0 행진의 전당 네로: 입장 연설은 전투 아님, 등장·2페이즈·처치 (2026-12-13 로그)."""
+    g = Guide(parse_csv("id,area_name,quest\ng5_14,행진의 전당,네로\ng5_15,고귀한 테라스,마그누스"), "t")
+    t = Tracker(g, encounters=ENC)
+    feed(t, AreaEntered("t", "9", "G5_14", 59), LevelUp("t", "9", "a", "듀얼리스트", 56))
+    who = "유토피아의 대제사장 네로"
+    t.feed(NpcLine("t", "9", who, "선택받은 구원자를 보아라! 광장에서 그분이 우리의 운명을 선포하신다"))
+    f = t.chars["a"].step_flags.setdefault("0", {})
+    assert f.get("boss") != "engaged"
+    t.feed(NpcLine("t", "9", who, "어리석은 자... 우리는 <i>{네가} 상상도 못 할 위대한 대의를 위해 싸운다!"))
+    f = t.chars["a"].step_flags["0"]
+    assert f["boss"] == "engaged"
+    t.feed(NpcLine("t", "9", who, "으윽... 저 너머에 호소하노니..."))
+    assert f["marker"] == "2페이즈"
+    t.feed(NpcLine("t", "9", who, "으윽! 안 돼! <i>{안 돼!} 굴복하지 않겠다!"))
+    assert f["boss"] == "killed"

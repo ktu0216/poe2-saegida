@@ -179,6 +179,13 @@
                   {"speaker": "Essie, the Missing Child", "text": "heretic", "label": "", "engage": true},
                   {"speaker": "Essie, the Missing Child", "text": "You're supposed to protect me", "label": "", "kill": true}
                 ]},
+    "g5_14":   {"label": "Nero",
+                "_note": "1.0 act 5. Long speech on entry, so his name is not a fight signal. Emerge 'Fool... We fight' (Nero_P1_Emerge), phase 2 'I call to the Beyond' (Nero_PhaseChange), death 'I will not yield' (Nero_P2_Death) - game data, Korean log 2026-12-13",
+                "markers": [
+                  {"speaker": "Nero, Pontifex of Utopia", "text": "We fight for a cause", "label": "", "engage": true},
+                  {"speaker": "Nero, Pontifex of Utopia", "text": "I call to the Beyond", "label": "Phase 2", "phase": true},
+                  {"speaker": "Nero, Pontifex of Utopia", "text": "I will not yield", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [

@@ -154,6 +154,13 @@
                   {"speaker": "사라진 아이 엣시", "text": "이단자를 죽여야 해", "label": "", "engage": true},
                   {"speaker": "사라진 아이 엣시", "text": "죽으면 안 돼! 나를 지켜야지", "label": "", "kill": true}
                 ]},
+    "g5_14":   {"label": "네로",
+                "_note": "1.0 액트 5. 입장 직후 연설이 길어 이름으로 전투를 잡지 않는다. '어리석은 자... 우리는' = 등장 (Nero_P1_Emerge), '저 너머에 호소하노니' = 2페이즈 (Nero_PhaseChange, 2페이즈는 체력이 혼자 줄며 끝남), '굴복하지 않겠다' = 처치 (Nero_P2_Death), 2026-12-13 로그",
+                "markers": [
+                  {"speaker": "유토피아의 대제사장 네로", "text": "어리석은 자... 우리는", "label": "", "engage": true},
+                  {"speaker": "유토피아의 대제사장 네로", "text": "저 너머에 호소하노니", "label": "2페이즈", "phase": true},
+                  {"speaker": "유토피아의 대제사장 네로", "text": "굴복하지 않겠다", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["흥행사 아르만도"],
                 "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
                 "markers": [
