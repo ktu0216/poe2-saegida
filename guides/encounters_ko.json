@@ -166,6 +166,12 @@
                 "markers": [
                   {"speaker": "세드루스", "text": "저 빌어먹을 걸 내려", "label": "", "kill": true}
                 ]},
+    "g5_16":   {"bosses": ["구원자 루메리우스"],
+                "_note": "1.0 액트 5 최종 보스. 게임 데이터 LumeriusBoss_*: '어찌 이럴 수 있습니까, 어머니' = 2페이즈 (Phase1_PhaseChange), '실망시켜 죄송합니다... 어머니' = 처치 (Phase2_Death). 플레이어 사망 대사 '신들이... 죽는 법을' 은 전투 표시만",
+                "markers": [
+                  {"speaker": "구원자 루메리우스", "text": "어찌 이럴 수 있습니까, 어머니", "label": "2페이즈", "phase": true},
+                  {"speaker": "구원자 루메리우스", "text": "실망시켜 죄송합니다", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["흥행사 아르만도"],
                 "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
                 "markers": [

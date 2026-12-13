@@ -191,6 +191,12 @@
                 "markers": [
                   {"speaker": "Cedrus", "text": "drop that bloody thing", "label": "", "kill": true}
                 ]},
+    "g5_16":   {"bosses": ["Lumerius, the Saviour"],
+                "_note": "1.0 act 5 final boss. Phase 2 'How can this be, mother' (LumeriusBoss_Phase1_PhaseChange), death 'I have failed you... mother' (Phase2_Death) - game data",
+                "markers": [
+                  {"speaker": "Lumerius, the Saviour", "text": "How can this be, mother", "label": "Phase 2", "phase": true},
+                  {"speaker": "Lumerius, the Saviour", "text": "I have failed you", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [
