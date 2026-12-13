@@ -148,11 +148,11 @@ g5_14,The Procession Hall,[1.0] Kill 「Nero, Pontifex of Utopia」 → Noble Te
 g5_15,Noble Terraces,[1.0] Kill 「Magnus, Gavel of the Saviour」 → lever to open the Sea Gate → Square of the Saviour
 g5_16,Square of the Saviour,[1.0] Final boss 「Lumerius, the Saviour」 → talk to the Hooded One → Act 6
 g6_town,All That Remains,[1.0] Talk to the Hooded One → Corrupted Expanse
-g6_1,Corrupted Expanse,[1.0] Explore → the three dreams (Asala · Doryani · Tavakai)
+g6_1,Corrupted Expanse,[1.0] Explore → the three dreams (Asala · Doryani · Tavakai, any order)
 g6_2,Asala's Dream,[1.0] Kill 「Asala, the Divine Sekhema」 → open the Cocoon → back to the Corrupted Expanse
 g6_3,Doryani's Dream,[1.0] Kill 「Doryani, the Prodigium」 → open the Cocoon → back to the Corrupted Expanse
-g6_4,Tavakai's Dream,[1.0] Kill 「Tavakai, the Ngakuramakoi」 → open the Cocoon → talk to the Hooded One → Oriana's Dream
-g6_5,Oriana's Dream,[1.0] Kill 「Oriana, the Fractured」 → Domain of the Beast
+g6_4,Tavakai's Dream,[1.0] Kill 「Tavakai, the Ngakuramakoi」 → open the Cocoon → back to the Corrupted Expanse (after all three dreams: Oriana's Dream)
+g6_5,Oriana's Dream,[1.0] Kill 「Oriana, the Fractured」 → use the Book of Specialisation → Domain of the Beast
 g6_6_1,Domain of the Beast,[1.0] Locate the Beast → Nexus of Nightmare
 g6_6_2,Nexus of Nightmare,[1.0] Final boss 「The Beast」 → talk to Doryani → world map to The Ziggurat Refuge
 g_endgame_town,The Ziggurat Refuge,Campaign complete! (video 3:44)
