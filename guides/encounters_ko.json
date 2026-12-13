@@ -148,6 +148,13 @@
                 "markers": [
                   {"speaker": "아우리아의 마지막 신봉자 파노스", "text": "운반자를 찾았다", "label": "", "kill": true}
                 ]},
+    "g5_4":    {"bosses": ["흥행사 아르만도"],
+                "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
+                "markers": [
+                  {"speaker": "흥행사 아르만도", "text": "죽기엔 너무 아름다운", "label": "", "kill": true},
+                  {"speaker": "흥행사 아르만도", "text": "졌다... 난 네 것이야", "label": "", "kill": true},
+                  {"speaker": "흥행사 아르만도", "text": "기억해라... 나의 냄새", "label": "", "kill": true}
+                ]},
     "g4_4_1":  {"task_label": "시험",
                 "markers": [
                   {"speaker": "카옴", "text": "미소를 보낸다", "label": "", "task": "카옴"},

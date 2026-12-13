@@ -173,6 +173,13 @@
                 "markers": [
                   {"speaker": "Phanos, Last Disciple of Auria", "text": "I have found your next", "label": "", "kill": true}
                 ]},
+    "g5_4":    {"bosses": ["Armando, the Showman"],
+                "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
+                "markers": [
+                  {"speaker": "Armando, the Showman", "text": "too GORGEOUS to die", "label": "", "kill": true},
+                  {"speaker": "Armando, the Showman", "text": "I give in", "label": "", "kill": true},
+                  {"speaker": "Armando, the Showman", "text": "Remember my smell", "label": "", "kill": true}
+                ]},
     "g4_4_1":  {"task_label": "Trial",
                 "_note": "All three trial lines confirmed in the log (2026-10-11): '… smiles upon your strength / bravery / fluidity'",
                 "markers": [
