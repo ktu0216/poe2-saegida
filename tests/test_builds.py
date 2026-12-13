@@ -227,6 +227,7 @@ def test_1_0_mobalytics_files():
     from poe2_overlay.builds import game_ascendancy, stage_label
     assert stage_label("lvl  6-14") == ((0, 6, 1), "Lv 6-14")
     assert stage_label("Level 52-65 (Act 5, 6)")[1] == "Lv 52-65"
+
     assert game_ascendancy("master-at-arms") == "Duelist1" and game_ascendancy("Shadow2") == "Shadow2"
     assert game_ascendancy("infiltrator") == "Shadow2" and game_ascendancy("unknown-thing") == "unknown-thing"
 
@@ -239,3 +240,15 @@ def test_patch_note_gem_names_fill_new_skills_only():
     assert gn("Metadata/Items/Gems/SkillGemCobraLash") == "코브라 채찍"
     assert gn("Metadata/Items/Gems/SkillGemShroud") == "연막"  # 게임 데이터 (2026-12-12 Content.ggpk)
     assert gn("Metadata/Items/Gems/SkillGemSummonBeast") != "반려수: {0}"  # 틀 이름은 쓰지 않음
+
+
+def test_stage_label_korean_site_names():
+    # Mobalytics 를 한국어로 보고 받은 1.0 파일 (2026-12-14): 40바이트에서 잘려 깨진 글자가 붙는다
+    from poe2_overlay.builds import stage_label
+    assert stage_label("1장 - 1.0 방패 벽 + 불의 화신 \ufffd\ufffd") == ((0, 1, 0), "액트 1")
+    assert stage_label("4장 - 엔드게임")[1] == "액트 4 이후"
+    assert stage_label("초반 엔드게임")[1] == "엔드 초기"
+    assert stage_label("맵핑 시작 (1~5티어, SSF 친화적)")[1] == "엔드 초기"
+    assert stage_label("엔드게임 (로우 라이프)")[1] == "엔드 로우라이프"
+    assert stage_label("스릴스틸 버전 - 1.0 방패 벽 + \ufffd")[1] == "스릴스틸 버전"
+    assert stage_label("1장")[0] < stage_label("초반 엔드게임")[0]

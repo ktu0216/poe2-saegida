@@ -278,8 +278,21 @@ def _variant(name: str, title: str) -> str:
 
 def stage_label(variant: str) -> tuple[tuple, str]:
     """원래 구간 이름 → (정렬 순서, 한국어 구간 이름). 한국어 이름은 _numbered_stage 가 다시 읽을 수 있는 말로."""
-    s = " ".join(variant.split())  # "lvl  6-14" (Fubgun 1.0: 띄어쓰기 두 칸) → 레벨 구간으로 읽히게
+    s = " ".join(variant.replace("\ufffd", "").split())  # "lvl  6-14" (Fubgun 1.0: 띄어쓰기 두 칸) → 레벨 구간으로 읽히게
     low = s.lower()
+    # 한국어 사이트로 받은 파일: "1장 - <제목>", "4장 - 엔드게임", "초반 엔드게임", "엔드게임 (로우 라이프)",
+    # "맵핑 시작 (1~5티어)" (Mobalytics 1.0, 2026-12-14). 이름은 40바이트에서 잘려 깨진 글자(\ufffd)가 붙는다.
+    if m := re.match(r"^(\d+)장", s):
+        a = int(m[1])
+        return (0, _ACT_LEVEL.get(a, a * 10), 0), f"액트 {a}" + (" 이후" if "엔드게임" in s[m.end():] else "")
+    if s.startswith("막간"):
+        return (1, 0, 0), "막간"
+    if any(k in s for k in ("엔드게임", "맵핑", "초반", "중반", "후반")):
+        for i, (keys, ko) in enumerate(((("초반", "맵핑 시작"), "엔드 초기"), (("중반",), "엔드 중기"),
+                                        (("후반",), "엔드 후기"), (("로우 라이프", "로우라이프"), "엔드 로우라이프"))):
+            if any(k in s for k in keys):
+                return (2, i, 0), ko
+        return (2, -1, 0), "엔드"
     if m := re.match(r"^act (\d+)(?: ?(?:&|-|~|to) ?(\d+))?", low):
         a, b = int(m[1]), int(m[2]) if m[2] else None
         label = f"액트 {a}-{b}" if b else f"액트 {a}"
@@ -307,7 +320,7 @@ def stage_label(variant: str) -> tuple[tuple, str]:
             if any(k in low for k in keys):
                 return (2, i, 0), ko + note
         return (2, -1 if not note else 2, 0), "엔드" + note
-    return (3, 0, 0), s[:24]
+    return (3, 0, 0), s.split(" - ")[0][:24]  # "스릴스틸 버전 - 1.0 방패 벽 + …" → 앞부분만
 
 
 def suggest_family(title: str) -> str:
