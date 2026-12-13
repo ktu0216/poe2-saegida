@@ -186,6 +186,11 @@
                   {"speaker": "Nero, Pontifex of Utopia", "text": "I call to the Beyond", "label": "Phase 2", "phase": true},
                   {"speaker": "Nero, Pontifex of Utopia", "text": "I will not yield", "label": "", "kill": true}
                 ]},
+    "g5_15":   {"bosses": ["Magnus, Gavel of the Saviour"],
+                "_note": "1.0 act 5. Magnus (game data Ursus_*) has no death line: Cedrus at the gate after the kill (Cedrus_SummonNobleTerracesGate)",
+                "markers": [
+                  {"speaker": "Cedrus", "text": "drop that bloody thing", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["Armando, the Showman"],
                 "_note": "1.0 act 5 Den of Pleasure. Three death lines = Armando_Death_* (game data)",
                 "markers": [

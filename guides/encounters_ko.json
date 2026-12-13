@@ -161,6 +161,11 @@
                   {"speaker": "유토피아의 대제사장 네로", "text": "저 너머에 호소하노니", "label": "2페이즈", "phase": true},
                   {"speaker": "유토피아의 대제사장 네로", "text": "굴복하지 않겠다", "label": "", "kill": true}
                 ]},
+    "g5_15":   {"bosses": ["구원자의 의사봉 마그누스"],
+                "_note": "1.0 액트 5. 마그누스(게임 데이터 Ursus_*)는 처치 대사가 없다. 처치 뒤 관문에서 세드루스 '저 빌어먹을 걸 내려 버리세' (Cedrus_SummonNobleTerracesGate) = 처치, 2026-12-13 로그",
+                "markers": [
+                  {"speaker": "세드루스", "text": "저 빌어먹을 걸 내려", "label": "", "kill": true}
+                ]},
     "g5_4":    {"bosses": ["흥행사 아르만도"],
                 "_note": "1.0 액트 5 쾌락의 굴. 처치 대사 3종 = Armando_Death_* (게임 데이터, 2026-12-13 로그는 '기억해라... 나의 냄새')",
                 "markers": [
