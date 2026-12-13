@@ -186,6 +186,20 @@ def test_party_member_levelup_ignored():
     assert t.current == "alice" and "partyguy" not in t.chars
 
 
+def test_guild_member_levelup_after_relog_ignored():
+    # 재접속 직후(확정 전) 길드원 레벨업 줄로 남의 캐릭터로 넘어가면 안 된다 (2026-12-13 징집명령)
+    t = Tracker(GUIDE)
+    t.feed(area("G1_1", pid="1"))
+    t.feed(LevelUp("t", "1", "me", "머서너리", 2))
+    t.feed(area("G1_town", pid="1"))
+    t.feed(LoginConnect("t", "1"))
+    t.feed(area("G1_town", pid="1"))
+    t.feed(LevelUp("t", "1", "guildmate", "인퍼널리스트", 62))
+    assert "guildmate" not in t.chars
+    t.feed(LevelUp("t", "1", "me", "머서너리", 3))
+    assert t.current == "me" and t.chars["me"].level == 3
+
+
 def test_new_character_gets_mode_prompt_existing_does_not():
     from poe2_overlay.logparse import NewCharacter
     t = Tracker(GUIDE)

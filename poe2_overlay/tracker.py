@@ -254,7 +254,7 @@ class Tracker:
         elif isinstance(ev, SceneName):
             self._on_scene(ev)
         elif isinstance(ev, LevelUp):
-            if c := self._identify(ev.name, ev.ts):
+            if not self._foreign_levelup(ev) and (c := self._identify(ev.name, ev.ts)):
                 c.cls, c.level = ev.cls, ev.level
         elif isinstance(ev, Death):
             if c := self._identify(ev.name, ev.ts):
@@ -620,6 +620,14 @@ class Tracker:
         self.pending = []
         self.provisional = None
         return c
+
+    def _foreign_levelup(self, ev: LevelUp) -> bool:
+        """확정 전 레벨업 줄이 길드원·파티원 것으로 보이면 그 이름으로 확정하지 않는다.
+        길드에 들어가 있으면 길드원 레벨업도 같은 형식으로 찍힌다 — 재접속 직후 길드원 레벨업으로
+        다른 사람 캐릭터로 넘어간 적이 있다 (2026-12-13, 징집명령)."""
+        p = self.provisional
+        return (not self.confirmed and not self.new_char_session and p is not None
+                and p.name in self.chars and ev.name not in self.chars)  # 기존 캐릭터로 추정 중인데 처음 보는 이름
 
     def _guess(self) -> Optional[Character]:
         """미확정 세션에서 버퍼의 지역들과 가장 잘 맞는 캐릭터를 고른다."""
