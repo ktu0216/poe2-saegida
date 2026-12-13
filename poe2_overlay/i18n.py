@@ -437,6 +437,7 @@ EN: dict[str, str] = {
     "지금 확인": "Check now",
     "캠페인": "Campaign",
     "캠페인 완주": "Campaign complete",
+    "🏁 완주": "🏁 Complete",
     "🏁 캠페인 완주! 완주 카드 저장: {p}": "🏁 Campaign complete! Card saved: {p}",
     "완주 카드 저장: {p}": "Campaign card saved: {p}",
     "LiveSplit 파일 저장: {p}": "LiveSplit file saved: {p}",

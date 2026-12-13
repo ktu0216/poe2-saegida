@@ -542,6 +542,7 @@ class Controller:
                 pbs = personal_bests(self.tracker.chars.values(), exclude=c.name)
                 path = export.save_card(c, timer_view(c, pbs, 0.0), snap.league)
                 self.flash = t("🏁 캠페인 완주! 완주 카드 저장: {p}", p=path.name)
+                QTimer.singleShot(20000, self._clear_flash)  # 완주 표시는 이름 줄에 남으니 알림은 잠깐만
             except OSError:
                 pass
         eg = None
@@ -1465,6 +1466,7 @@ class Controller:
             return
         path = export.save_card(c, tv, self.tracker.snapshot().league)
         self.flash = t("완주 카드 저장: {p}", p=path.name)  # 전체 경로는 사용자 이름이 보여서 파일 이름만
+        QTimer.singleShot(8000, self._clear_flash)
         os.startfile(path.parent)
         self.refresh()
 
@@ -1475,6 +1477,7 @@ class Controller:
         best = personal_bests(self.tracker.chars.values())  # 모든 캐릭터 중 구간별 최고 (골드)
         path = export.save_lss(c.name, tv, best)
         self.flash = t("LiveSplit 파일 저장: {p}", p=path.name)
+        QTimer.singleShot(8000, self._clear_flash)
         os.startfile(path.parent)
         self.refresh()
 
