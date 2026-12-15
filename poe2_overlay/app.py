@@ -1548,9 +1548,7 @@ class Controller:
     def toggle_click_through(self) -> None:
         self.overlay.click_through = not self.overlay.click_through
         set_click_through(int(self.overlay.winId()), self.overlay.click_through)
-        self.overlay.set_click_through_chip(self.overlay.click_through)
-        if self.overlay.click_through:
-            self.overlay.tools.hide()  # 클릭 통과 중엔 아이콘을 누를 수 없다
+        self.overlay.set_click_through_chip(self.overlay.click_through)  # 아이콘 줄도 같이 (조작 모드면 표시)
         self.refresh()
 
     def set_opacity(self, value: float) -> None:

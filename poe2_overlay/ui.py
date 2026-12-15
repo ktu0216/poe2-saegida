@@ -261,6 +261,12 @@ class Overlay(QWidget):
         root.setContentsMargins(14, 10, 14, 10)
         root.setSpacing(6)
 
+        # 조작 모드 아이콘 줄: 패널 맨 위 오른쪽, 따로 한 줄 (이름·액트 줄과 겹치지 않게). 내용은 _build_tools
+        self.tools_row = QHBoxLayout()
+        self.tools_row.setContentsMargins(0, 0, 0, 0)
+        self.tools_row.addStretch(1)
+        root.addLayout(self.tools_row)
+
         head = QHBoxLayout()
         self.char_lbl = _label(fs - 1, TEXT, True)
         self.act_lbl = _label(fs - 2, ACCENT, True, wrap=False)
@@ -368,6 +374,7 @@ class Overlay(QWidget):
 
         self.setFixedWidth(int(settings["window"].get("w", 420)))
         self._build_tools(fs)
+        self.update_tools()
         self._grow_key = None  # 이 값(캐릭터)이 같은 동안은 창 높이를 줄이지 않는다 (흔들림 방지)
         self._min_h = 0
         # 아이템 비교·정규식·알림은 패널 아래에 붙는 별도 창에 (패널 크기가 변하지 않도록)
@@ -592,6 +599,10 @@ class Overlay(QWidget):
                                 else t("패널 조작 중 (게임 클릭을 막음) — 누르거나 Ctrl+Alt+T 로 클릭 통과"))
         self.ct_chip.setStyleSheet(f"QPushButton{{color:{color};background:{bg};border:1px solid {color};"
                                    f"border-radius:7px;padding:0px 6px}}")
+        if getattr(self, "compact", False) and getattr(self, "_compact_html", ""):
+            self.render_compact(self._compact_html)  # 한 줄 모드 맨 앞 아이콘도 바로
+        if hasattr(self, "tools"):
+            self.update_tools()
 
     def render_compact(self, html_text: str) -> None:
         """보스전: 한 줄만 남기고 알림 창도 숨긴다."""
@@ -599,9 +610,15 @@ class Overlay(QWidget):
             self.compact = True
             for w in self._full:
                 w.setVisible(False)
+            self.ct_chip.setVisible(False)
             self.compact_lbl.setVisible(True)
             self.toast.set_cards([], False)
-        self.compact_lbl.setText(html_text)
+            self.update_tools()
+        # 한 줄 모드: 칩 대신 맨 앞 아이콘으로 클릭 통과 상태 (칩 줄이 따로 생기면 두 줄이 된다)
+        self._compact_html = html_text
+        mark = (f'<span style="color:{OK}">🔒</span> ' if self.click_through
+                else f'<span style="color:{ACCENT}">🖱</span> ')
+        self.compact_lbl.setText(mark + html_text)
         self._min_h = 0
         self._fit()
 
@@ -610,10 +627,12 @@ class Overlay(QWidget):
             return
         self.compact = False
         self.compact_lbl.setVisible(False)
+        self.ct_chip.setVisible(True)
         for w in self._full:
             if w not in (self.reward_lbl, self.mode_box):  # 이 둘은 render 가 필요할 때만 켠다
                 w.setVisible(True)
         self._min_h = 0
+        self.update_tools()
 
     def show_mode_prompt(self, show: bool) -> None:
         if show:
@@ -698,7 +717,7 @@ class Overlay(QWidget):
         if clicked and self.compact:  # 보스전 한 줄을 클릭 = 일반 패널로 펼치기 (끌어서 옮긴 건 제외)
             self.action.emit("expand")
 
-    # ------------------------------------------------------------ 오른쪽 위 아이콘 (마우스를 올렸을 때만)
+    # ------------------------------------------------------------ 맨 위 아이콘 줄 (🖱 조작 모드일 때)
     TOOLS = (("◀", "prev", "이전 단계 (Ctrl+Alt+←)"), ("▶", "next", "다음 단계 (Ctrl+Alt+→)"),
              ("🏆", "rewards", "영구 보상·구간 기록 (Ctrl+Alt+R)"), ("💎", "gems", "젬 카드 (Ctrl+Alt+G)"),
              ("🛡", "gear", "장비 점검"),
@@ -722,6 +741,7 @@ class Overlay(QWidget):
             lay.addWidget(b)
         self.tools.adjustSize()
         self.tools.hide()
+        self.tools_row.addWidget(self.tools)
 
     def _tool(self, key: str, button: QWidget) -> None:
         if key == "menu":
@@ -732,26 +752,14 @@ class Overlay(QWidget):
         else:
             self.action.emit(key)
 
-    def _place_tools(self) -> None:
-        # 클릭 통과 칩 왼쪽에 (칩을 가리지 않게)
-        right = self.ct_chip.geometry().left() - 4 if self.ct_chip.isVisible() else self.width() - 6
-        self.tools.move(right - self.tools.width(), 4)
-        self.tools.raise_()
-
-    def enterEvent(self, e):
-        if not self.click_through:  # 클릭 통과 중엔 누를 수 없으니 보이지 않는다
-            self._place_tools()
-            self.tools.show()
-        super().enterEvent(e)
-
-    def leaveEvent(self, e):
-        self.tools.hide()
-        super().leaveEvent(e)
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.tools.isVisible():
-            self._place_tools()
+    def update_tools(self) -> None:
+        """아이콘 줄: 🖱 조작 모드면 늘 보이고, 🔒 클릭 통과 중(누를 수 없음)·보스전 한 줄 모드에선 숨긴다."""
+        show = not self.click_through and not self.compact
+        if show != self.tools.isVisibleTo(self):
+            self.tools.setVisible(show)
+            self._min_h = 0  # 한 줄이 늘고 줄어든다
+            if hasattr(self, "toast"):  # 처음 만들 때는 아직 알림 창이 없다
+                self._fit()
 
     def contextMenuEvent(self, e):
         if self.menu_builder:
