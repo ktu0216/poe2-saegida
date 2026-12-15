@@ -266,7 +266,14 @@ class Overlay(QWidget):
         self.act_lbl = _label(fs - 2, ACCENT, True, wrap=False)
         head.addWidget(self.char_lbl, 1)
         head.addWidget(self.act_lbl, 0, Qt.AlignRight)
+        # 클릭 통과 상태 칩: 늘 보인다 (보스전 한 줄 모드에서도). 조작 중일 때 누르면 클릭 통과로.
+        self.ct_chip = QPushButton()
+        self.ct_chip.setFont(QFont("Malgun Gothic", max(7, fs - 4)))
+        self.ct_chip.setCursor(Qt.PointingHandCursor)
+        self.ct_chip.clicked.connect(lambda: self.action.emit("click_through"))
+        head.addWidget(self.ct_chip, 0, Qt.AlignRight | Qt.AlignTop)
         root.addLayout(head)
+        self.set_click_through_chip(False)
 
         # 새 캐릭터: 모드 선택 (선택/건너뛰기/진행하면 사라짐)
         self.mode_box = QFrame()
@@ -576,6 +583,15 @@ class Overlay(QWidget):
         p.setBrush(bg)
         p.setPen(QColor(90, 78, 60, 160))
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
+
+    def set_click_through_chip(self, on: bool) -> None:
+        """🔒 통과(게임 클릭이 그대로 지나감) / 🖱 조작(패널을 누르고 끌 수 있음 — 게임 클릭을 막는다)."""
+        color, bg = (OK, "rgba(143,209,139,30)") if on else (ACCENT, "rgba(232,176,74,45)")
+        self.ct_chip.setText(t("🔒 통과") if on else t("🖱 조작"))
+        self.ct_chip.setToolTip(t("클릭 통과 중 — Ctrl+Alt+T 로 끄기") if on
+                                else t("패널 조작 중 (게임 클릭을 막음) — 누르거나 Ctrl+Alt+T 로 클릭 통과"))
+        self.ct_chip.setStyleSheet(f"QPushButton{{color:{color};background:{bg};border:1px solid {color};"
+                                   f"border-radius:7px;padding:0px 6px}}")
 
     def render_compact(self, html_text: str) -> None:
         """보스전: 한 줄만 남기고 알림 창도 숨긴다."""

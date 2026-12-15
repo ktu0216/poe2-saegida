@@ -1548,6 +1548,7 @@ class Controller:
     def toggle_click_through(self) -> None:
         self.overlay.click_through = not self.overlay.click_through
         set_click_through(int(self.overlay.winId()), self.overlay.click_through)
+        self.overlay.set_click_through_chip(self.overlay.click_through)
         if self.overlay.click_through:
             self.overlay.tools.hide()  # 클릭 통과 중엔 아이콘을 누를 수 없다
         self.refresh()
@@ -1680,6 +1681,8 @@ class Controller:
             self.toggle_gear_check()
         elif key == "expand":
             self.expand_compact()
+        elif key == "click_through":
+            self.toggle_click_through()
 
     def expand_compact(self) -> None:
         """보스전 한 줄 → 일반 패널. 지역을 옮기면 다시 한 줄 모드가 동작한다."""
