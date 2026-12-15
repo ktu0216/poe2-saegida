@@ -733,7 +733,9 @@ class Overlay(QWidget):
             self.action.emit(key)
 
     def _place_tools(self) -> None:
-        self.tools.move(self.width() - self.tools.width() - 6, 4)
+        # 클릭 통과 칩 왼쪽에 (칩을 가리지 않게)
+        right = self.ct_chip.geometry().left() - 4 if self.ct_chip.isVisible() else self.width() - 6
+        self.tools.move(right - self.tools.width(), 4)
         self.tools.raise_()
 
     def enterEvent(self, e):
