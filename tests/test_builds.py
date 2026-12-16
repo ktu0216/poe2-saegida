@@ -252,3 +252,31 @@ def test_stage_label_korean_site_names():
     assert stage_label("엔드게임 (로우 라이프)")[1] == "엔드 로우라이프"
     assert stage_label("스릴스틸 버전 - 1.0 방패 벽 + \ufffd")[1] == "스릴스틸 버전"
     assert stage_label("1장")[0] < stage_label("초반 엔드게임")[0]
+
+
+def test_maxroll_link_to_stages(tmp_path):
+    """Maxroll 플래너 JSON (붙여넣은 링크 하나): 프로필 레벨부터 다음 프로필 전까지, 같은 레벨은 뒤엣것만."""
+    import json as _json
+    from poe2_overlay.builds import apply_import, load_build, maxroll_id, name_plan, pick_stage, read_maxroll
+
+    def prof(lv, gems):
+        return {"name": f"v{lv}", "level": lv, "skills": {"step": 0, "steps": [{"skills": [{"gems": [{"id": g} for g in grp]} for grp in gems]}]}}
+    data = {"profiles": [{"name": "empty", "level": 100, "skills": {"steps": [{"skills": []}]}},
+                         prof(36, [["Metadata/Items/Gems/SkillGemEviscerate", "Metadata/Items/Gems/SupportGemBrutality"]]),
+                         prof(15, [["Metadata/Items/Gem/SkillGemParry"]]),
+                         prof(95, [["Metadata/Items/Gems/SkillGemSandblast"]]),
+                         prof(95, [["Metadata/Items/Gems/SkillGemEngage"]])]}
+    doc = {"name": "X Master at Arms", "class": "Duelist1", "data": _json.dumps(data),
+           "metadata": _json.dumps({"author": {"contentCreator": "someone"}})}
+    assert maxroll_id("https://maxroll.gg/poe2/planner/e8bz1g07#2") == "e8bz1g07" and maxroll_id("https://x.y/") == ""
+    p = read_maxroll(doc, "https://maxroll.gg/poe2/planner/abc")
+    assert [i.variant for i in p.items] == ["Lv 1-35", "Lv 36-94", "Lv 95+"]
+    assert p.items[1].data["skills"][0] == {"id": "Metadata/Items/Gems/SkillGemEviscerate",
+                                             "support_skills": [{"id": "Metadata/Items/Gems/SupportGemBrutality"}]}
+    assert p.items[2].data["skills"][0]["id"].endswith("Engage")  # 같은 레벨은 뒤엣것
+    assert p.items[0].data["ascendancy"] == "Duelist1" and p.items[0].data["author"] == "someone"
+    name_plan(p, "테스트 듀얼")
+    written, _ = apply_import(p, tmp_path, "now")
+    files = [b for w in written if (b := load_build(w))]
+    assert [b.name for b in files] == ["테스트 듀얼 01. Lv 1-35", "테스트 듀얼 02. Lv 36-94", "테스트 듀얼 03. Lv 95+"]
+    assert pick_stage(files, "액트 3", 40).name.endswith("Lv 36-94")

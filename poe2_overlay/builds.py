@@ -685,3 +685,57 @@ def main_skills(gp: "GemPlan") -> list[str]:
     """지금 쓰는 주력 스킬 (보조 젬을 단 스킬). 없으면 지금 젬 전부 — 이동기·오라 등 곁가지가 무기 판단을 흐리지 않게."""
     main = [g.id for g in gp.now if g.supports]
     return main or [g.id for g in gp.now]
+
+
+# ---------------------------------------------------------------- Maxroll 플래너 링크
+# 사용자가 붙여넣은 링크 하나만 받는다 (목록을 훑거나 모으지 않는다). Maxroll 플래너 페이지가 쓰는 공개 데이터 주소.
+# 프로필(=단계)마다 레벨·젬 묶음이 있다: profiles[].level, profiles[].skills.steps[active].skills[].gems[{id}]
+# — 젬 ID 는 게임 .build 와 같은 'Metadata/Items/Gems/…'. 패시브는 숫자(그래프 번호)라 아직 옮기지 않는다.
+MAXROLL_API = "https://planners.maxroll.gg/profiles/poe2/{id}"
+_MAXROLL_LINK = re.compile(r"maxroll\.gg/poe2/planner/([A-Za-z0-9]+)")
+
+
+def maxroll_id(text: str) -> str:
+    """'https://maxroll.gg/poe2/planner/e8bz1g07' (뒤에 #1 등) → 'e8bz1g07'. 아니면 ""."""
+    m = _MAXROLL_LINK.search(text or "")
+    return m[1] if m else ""
+
+
+def read_maxroll(doc: dict, link: str = "") -> ImportPlan:
+    """Maxroll 플래너 JSON → 등록 계획. 레벨 순서로 'Lv 1-35', 'Lv 36-44', … 마지막은 'Lv 96+'."""
+    data = doc.get("data")
+    data = json.loads(data) if isinstance(data, str) else (data or {})
+    meta = doc.get("metadata")
+    meta = json.loads(meta) if isinstance(meta, str) else (meta or {})
+    author = (meta.get("author") or {}).get("contentCreator") or (doc.get("user") or {}).get("username", "")
+    asc = game_ascendancy(doc.get("class", ""))
+    stages = []
+    for p in data.get("profiles", []):
+        steps = (p.get("skills") or {}).get("steps") or []
+        if not steps:
+            continue
+        cur = steps[min(int((p.get("skills") or {}).get("step") or 0), len(steps) - 1)]
+        skills = []
+        for grp in cur.get("skills", []):
+            gems = [g["id"] for g in grp.get("gems", []) if g.get("id")]
+            if gems:
+                skills.append({"id": gems[0], "support_skills": [{"id": g} for g in gems[1:]]})
+        if skills:
+            stages.append((int(p.get("level") or 0), str(p.get("name", "")), skills))
+    stages.sort(key=lambda s: s[0])
+    # 같은 레벨 프로필이 둘이면 뒤엣것(다듬은 판)만
+    stages = [st for i, st in enumerate(stages) if i == len(stages) - 1 or stages[i + 1][0] != st[0]]
+    items = []
+    # 프로필 레벨 = 그 레벨에서 갖춘 모습 → 그 레벨부터 다음 프로필 전까지 (첫 구간은 1부터).
+    # 반대로 잡으면 아직 못 쓰는 젬을 미리 안내하게 된다.
+    for i, (lv, pname, skills) in enumerate(stages):
+        lo = 1 if i == 0 else lv
+        last = i == len(stages) - 1
+        hi = 100 if last else max(stages[i + 1][0] - 1, lo)
+        variant = f"Lv {lo}+" if last else f"Lv {lo}-{hi}"
+        d = {"name": f"{variant} - {doc.get('name', '')}", "ascendancy": asc, "skills": skills, "passives": [],
+             "author": author, "link": link}
+        key, label = stage_label(variant)
+        items.append(ImportItem(d, variant, label, (key, i)))
+    title = str(doc.get("name", "")).strip()
+    return ImportPlan(title, version_of(title), items)

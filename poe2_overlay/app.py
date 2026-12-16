@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 import html
+import json
 import os
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QProcess, QTimer
+from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -23,7 +25,7 @@ from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
 from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
-                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, scan, skill_info, main_skills, suggest_family,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, MAXROLL_API, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .gamepad import Controller as Gamepad
@@ -1217,6 +1219,41 @@ class Controller:
         if not p.items:
             QMessageBox.warning(None, "POE2 Saegida", t("이 파일에는 빌드(.build)가 없습니다."))
             return
+        self._register_plan(p, folder)
+
+    def import_maxroll(self) -> None:
+        """Maxroll 플래너 링크 하나 → 그 빌드의 레벨별 젬 묶음을 빌드 플래너에 등록 (패시브는 아직)."""
+        folder = config.build_planner_dir()
+        if not folder or not folder.is_dir():
+            QMessageBox.warning(None, "POE2 Saegida", t("게임 빌드 플래너 폴더를 찾지 못했습니다."))
+            return
+        clip = QApplication.clipboard().text().strip()
+        text, ok = QInputDialog.getText(None, "POE2 Saegida", t("Maxroll 플래너 링크 (maxroll.gg/poe2/planner/…)"),
+                                        text=clip if maxroll_id(clip) else "")
+        mid = maxroll_id(text)
+        if not ok:
+            return
+        if not mid:
+            QMessageBox.warning(None, "POE2 Saegida", t("Maxroll 플래너 링크가 아닙니다."))
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:  # 붙여넣은 링크 하나만 받는다
+            req = urllib.request.Request(MAXROLL_API.format(id=mid), headers={"User-Agent": f"POE2-Saegida/{__version__}"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                doc = json.loads(r.read().decode("utf-8"))
+            p = read_maxroll(doc, f"https://maxroll.gg/poe2/planner/{mid}")
+        except (OSError, ValueError) as e:
+            QMessageBox.warning(None, "POE2 Saegida", t("Maxroll 빌드를 받지 못했습니다: {e}", e=e))
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        if not p.items:
+            QMessageBox.warning(None, "POE2 Saegida", t("이 Maxroll 빌드에는 젬 구성이 없습니다."))
+            return
+        self._register_plan(p, folder, note=t("Maxroll: 젬만 옮깁니다 (패시브 트리는 아직)"))
+
+    def _register_plan(self, p, folder: Path, note: str = "") -> None:
+        """등록 계획 → 이름 묻기 → 확인 → 빌드 플래너에 쓰기 (zip·Maxroll 공통)."""
         known = sorted(families(self.build_files))
         fam, ok = QInputDialog.getItem(None, "POE2 Saegida", t("빌드 이름 (게임 목록에 '이름 01. 액트 1' 처럼 보입니다)"),
                                        [suggest_family(p.title)] + known, 0, True)
@@ -1237,6 +1274,8 @@ class Controller:
         ver = t("게임 버전 {v}", v=p.version) if p.version else t("게임 버전 모름")
         lines = "\n".join(f"  {it.name}   ← {it.variant}" for it in p.items)
         ask = t("{n}개 구간을 이렇게 넣습니다 ({ver}):", n=len(p.items), ver=ver) + "\n\n" + lines
+        if note:
+            ask += "\n\n" + note
         if QMessageBox.question(None, "POE2 Saegida", ask) != QMessageBox.StandardButton.Yes:
             return
         try:
@@ -1752,6 +1791,7 @@ class Controller:
             bm.addAction(a)
         bm.addSeparator()
         bm.addAction(t("📦 받은 빌드 zip 등록…"), lambda: self.import_build(None))
+        bm.addAction(t("🔗 Maxroll 링크로 빌드 등록…"), self.import_maxroll)
 
         cur_op = float(self.settings.get("window_opacity", 1.0))
         om = m.addMenu(t("투명도: {v}%  ({key} / Down)", v=round(cur_op * 100), key=HOTKEYS['opacity_up']))
