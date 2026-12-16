@@ -264,7 +264,6 @@ class Overlay(QWidget):
         # 조작 모드 아이콘 줄: 패널 맨 위 오른쪽, 따로 한 줄 (이름·액트 줄과 겹치지 않게). 내용은 _build_tools
         self.tools_row = QHBoxLayout()
         self.tools_row.setContentsMargins(0, 0, 0, 0)
-        self.tools_row.addStretch(1)
         root.addLayout(self.tools_row)
 
         head = QHBoxLayout()
@@ -718,30 +717,30 @@ class Overlay(QWidget):
             self.action.emit("expand")
 
     # ------------------------------------------------------------ 맨 위 아이콘 줄 (🖱 조작 모드일 때)
-    TOOLS = (("◀", "prev", "이전 단계 (Ctrl+Alt+←)"), ("▶", "next", "다음 단계 (Ctrl+Alt+→)"),
-             ("🏆", "rewards", "영구 보상·구간 기록 (Ctrl+Alt+R)"), ("💎", "gems", "젬 카드 (Ctrl+Alt+G)"),
-             ("🛡", "gear", "장비 점검"),
-             ("⚙", "menu", "전체 메뉴 (우클릭과 같음)"))
+    # 패널 폭을 채우는 글자 버튼 (아이콘만 있으면 오른쪽에 몰려 왼쪽이 비고, 뜻도 알기 어렵다)
+    TOOLS = (("◀ 이전", "prev", "이전 단계 (Ctrl+Alt+←)"), ("다음 ▶", "next", "다음 단계 (Ctrl+Alt+→)"),
+             ("🏆 보상", "rewards", "영구 보상·구간 기록 (Ctrl+Alt+R)"), ("💎 젬", "gems", "젬 카드 (Ctrl+Alt+G)"),
+             ("🛡 장비", "gear", "장비 점검"),
+             ("⚙ 메뉴", "menu", "전체 메뉴 (우클릭과 같음)"))
 
     def _build_tools(self, fs: int) -> None:
         self.tools = QWidget(self)
         self.tools.setStyleSheet(
-            "QWidget{background:rgba(18,16,14,215);border-radius:5px}"
-            f"QPushButton{{color:{TEXT};background:transparent;border:none;padding:1px 4px}}"
+            "QWidget{background:rgba(255,255,255,10);border-radius:5px}"
+            f"QPushButton{{color:{TEXT};background:transparent;border:none;padding:2px 2px}}"
             f"QPushButton:hover{{color:{ACCENT};background:rgba(232,176,74,40);border-radius:4px}}")
         lay = QHBoxLayout(self.tools)
         lay.setContentsMargins(3, 1, 3, 1)
         lay.setSpacing(0)
         for icon, key, tip in self.TOOLS:
-            b = QPushButton(icon, self.tools)
-            b.setFont(QFont("Segoe UI Emoji", max(8, fs - 4)))
+            b = QPushButton(t(icon), self.tools)
+            b.setFont(QFont("Malgun Gothic", max(8, fs - 4)))
             b.setToolTip(t(tip))
             b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(lambda _=False, k=key, w=b: self._tool(k, w))
-            lay.addWidget(b)
-        self.tools.adjustSize()
+            lay.addWidget(b, 1)
         self.tools.hide()
-        self.tools_row.addWidget(self.tools)
+        self.tools_row.addWidget(self.tools, 1)
 
     def _tool(self, key: str, button: QWidget) -> None:
         if key == "menu":
