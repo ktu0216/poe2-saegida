@@ -260,7 +260,8 @@ def test_maxroll_link_to_stages(tmp_path):
     from poe2_overlay.builds import apply_import, load_build, maxroll_id, name_plan, pick_stage, read_maxroll
 
     def prof(lv, gems):
-        return {"name": f"v{lv}", "level": lv, "skills": {"step": 0, "steps": [{"skills": [{"gems": [{"id": g} for g in grp]} for grp in gems]}]}}
+        return {"name": f"v{lv}", "level": lv, "skills": {"step": 0, "steps": [{"skills": [{"gems": [{"id": g} for g in grp]} for grp in gems]}]},
+                "passives": {"active": 0, "variants": [{"history": [3251, {"id": 3041, "set": 2}, 99999999]}]}}
     data = {"profiles": [{"name": "empty", "level": 100, "skills": {"steps": [{"skills": []}]}},
                          prof(36, [["Metadata/Items/Gems/SkillGemEviscerate", "Metadata/Items/Gems/SupportGemBrutality"]]),
                          prof(15, [["Metadata/Items/Gem/SkillGemParry"]]),
@@ -269,7 +270,10 @@ def test_maxroll_link_to_stages(tmp_path):
     doc = {"name": "X Master at Arms", "class": "Duelist1", "data": _json.dumps(data),
            "metadata": _json.dumps({"author": {"contentCreator": "someone"}})}
     assert maxroll_id("https://maxroll.gg/poe2/planner/e8bz1g07#2") == "e8bz1g07" and maxroll_id("https://x.y/") == ""
-    p = read_maxroll(doc, "https://maxroll.gg/poe2/planner/abc")
+    p = read_maxroll(doc, "https://maxroll.gg/poe2/planner/abc", {"3251": "attributes1", "3041": "attributes2"})
+    # 패시브: 숫자 → 이름, 무기 세트 노드는 weapon_set, 모르는 번호는 뺀다
+    assert p.items[0].data["passives"] == [{"id": "attributes1"}, {"id": "attributes2", "weapon_set": 2}]
+    assert read_maxroll(doc).items[0].data["passives"] == []  # 표가 없으면 젬만
     assert [i.variant for i in p.items] == ["Lv 1-35", "Lv 36-94", "Lv 95+"]
     assert p.items[1].data["skills"][0] == {"id": "Metadata/Items/Gems/SkillGemEviscerate",
                                              "support_skills": [{"id": "Metadata/Items/Gems/SupportGemBrutality"}]}
@@ -280,3 +284,10 @@ def test_maxroll_link_to_stages(tmp_path):
     files = [b for w in written if (b := load_build(w))]
     assert [b.name for b in files] == ["테스트 듀얼 01. Lv 1-35", "테스트 듀얼 02. Lv 36-94", "테스트 듀얼 03. Lv 95+"]
     assert pick_stage(files, "액트 3", 40).name.endswith("Lv 36-94")
+
+
+def test_passive_id_table_shipped():
+    from pathlib import Path
+    from poe2_overlay.builds import load_passive_ids
+    ids = load_passive_ids(Path(__file__).parent.parent / "guides" / "passive_ids.json")
+    assert len(ids) > 5000 and ids.get("3251") == "attributes1"

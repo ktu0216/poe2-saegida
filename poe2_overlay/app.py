@@ -25,7 +25,7 @@ from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
 from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
-                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, MAXROLL_API, scan, skill_info, main_skills, suggest_family,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, load_passive_ids, MAXROLL_API, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .gamepad import Controller as Gamepad
@@ -1241,7 +1241,8 @@ class Controller:
             req = urllib.request.Request(MAXROLL_API.format(id=mid), headers={"User-Agent": f"POE2-Saegida/{__version__}"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 doc = json.loads(r.read().decode("utf-8"))
-            p = read_maxroll(doc, f"https://maxroll.gg/poe2/planner/{mid}")
+            ids = load_passive_ids(config.resource_dir() / "guides" / "passive_ids.json")
+            p = read_maxroll(doc, f"https://maxroll.gg/poe2/planner/{mid}", ids)
         except (OSError, ValueError) as e:
             QMessageBox.warning(None, "POE2 Saegida", t("Maxroll 빌드를 받지 못했습니다: {e}", e=e))
             return
@@ -1250,7 +1251,8 @@ class Controller:
         if not p.items:
             QMessageBox.warning(None, "POE2 Saegida", t("이 Maxroll 빌드에는 젬 구성이 없습니다."))
             return
-        self._register_plan(p, folder, note=t("Maxroll: 젬만 옮깁니다 (패시브 트리는 아직)"))
+        self._register_plan(p, folder, note="" if any(i.data["passives"] for i in p.items)
+                            else t("Maxroll: 젬만 옮깁니다 (패시브 트리는 아직)"))
 
     def _register_plan(self, p, folder: Path, note: str = "") -> None:
         """등록 계획 → 이름 묻기 → 확인 → 빌드 플래너에 쓰기 (zip·Maxroll 공통)."""

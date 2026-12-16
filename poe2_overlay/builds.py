@@ -690,7 +690,7 @@ def main_skills(gp: "GemPlan") -> list[str]:
 # ---------------------------------------------------------------- Maxroll 플래너 링크
 # 사용자가 붙여넣은 링크 하나만 받는다 (목록을 훑거나 모으지 않는다). Maxroll 플래너 페이지가 쓰는 공개 데이터 주소.
 # 프로필(=단계)마다 레벨·젬 묶음이 있다: profiles[].level, profiles[].skills.steps[active].skills[].gems[{id}]
-# — 젬 ID 는 게임 .build 와 같은 'Metadata/Items/Gems/…'. 패시브는 숫자(그래프 번호)라 아직 옮기지 않는다.
+# — 젬 ID 는 게임 .build 와 같은 'Metadata/Items/Gems/…'. 패시브는 숫자(그래프 번호) → guides/passive_ids.json 으로 이름.
 MAXROLL_API = "https://planners.maxroll.gg/profiles/poe2/{id}"
 _MAXROLL_LINK = re.compile(r"maxroll\.gg/poe2/planner/([A-Za-z0-9]+)")
 
@@ -701,7 +701,31 @@ def maxroll_id(text: str) -> str:
     return m[1] if m else ""
 
 
-def read_maxroll(doc: dict, link: str = "") -> ImportPlan:
+def load_passive_ids(path: Path) -> dict[str, str]:
+    """guides/passive_ids.json: 노드 번호(문자열) → .build 노드 이름. 없으면 빈 표 (패시브 없이 젬만)."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("ids", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def _maxroll_passives(p: dict, ids: dict[str, str]) -> list[dict]:
+    """프로필의 지금 트리 → [{'id'}, {'id', 'weapon_set': 1|2}]. 숫자는 노드 번호, {'id', 'set'} 은 무기 세트 노드."""
+    pv = p.get("passives") or {}
+    vs = pv.get("variants") or []
+    if not vs or not ids:
+        return []
+    v = vs[min(int(pv.get("active") or 0), len(vs) - 1)]
+    out, seen = [], set()
+    for h in v.get("history", []):
+        num, ws = (h, 0) if isinstance(h, int) else (h.get("id"), int(h.get("set") or 0))
+        if (name := ids.get(str(num))) and (name, ws) not in seen:
+            seen.add((name, ws))
+            out.append({"id": name, "weapon_set": ws} if ws else {"id": name})
+    return out
+
+
+def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]] = None) -> ImportPlan:
     """Maxroll 플래너 JSON → 등록 계획. 레벨 순서로 'Lv 1-35', 'Lv 36-44', … 마지막은 'Lv 96+'."""
     data = doc.get("data")
     data = json.loads(data) if isinstance(data, str) else (data or {})
@@ -721,19 +745,19 @@ def read_maxroll(doc: dict, link: str = "") -> ImportPlan:
             if gems:
                 skills.append({"id": gems[0], "support_skills": [{"id": g} for g in gems[1:]]})
         if skills:
-            stages.append((int(p.get("level") or 0), str(p.get("name", "")), skills))
+            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills))
     stages.sort(key=lambda s: s[0])
     # 같은 레벨 프로필이 둘이면 뒤엣것(다듬은 판)만
     stages = [st for i, st in enumerate(stages) if i == len(stages) - 1 or stages[i + 1][0] != st[0]]
     items = []
     # 프로필 레벨 = 그 레벨에서 갖춘 모습 → 그 레벨부터 다음 프로필 전까지 (첫 구간은 1부터).
     # 반대로 잡으면 아직 못 쓰는 젬을 미리 안내하게 된다.
-    for i, (lv, pname, skills) in enumerate(stages):
+    for i, (lv, passives, skills) in enumerate(stages):
         lo = 1 if i == 0 else lv
         last = i == len(stages) - 1
         hi = 100 if last else max(stages[i + 1][0] - 1, lo)
         variant = f"Lv {lo}+" if last else f"Lv {lo}-{hi}"
-        d = {"name": f"{variant} - {doc.get('name', '')}", "ascendancy": asc, "skills": skills, "passives": [],
+        d = {"name": f"{variant} - {doc.get('name', '')}", "ascendancy": asc, "skills": skills, "passives": passives,
              "author": author, "link": link}
         key, label = stage_label(variant)
         items.append(ImportItem(d, variant, label, (key, i)))
