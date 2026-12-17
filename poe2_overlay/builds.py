@@ -64,6 +64,7 @@ class BuildFile:
     gems: list[Gem]
     label: str = ""  # 화면 표시용 묶음 이름 (잘리지 않은 뒷부분)
     version: str = ""  # 빌드가 맞춘 게임 버전 ("0.5.5"): 원래 이름의 [0.5.5] 또는 등록 때 적어 둔 것
+    asc_nodes: list[str] = field(default_factory=list)  # 계획의 전직 노드 ID (파일 순서 = 찍는 순서)
 
     @property
     def acts(self) -> set[str]:
@@ -114,13 +115,24 @@ def load_build(path: Path) -> Optional[BuildFile]:
     if n := _NUMBERED.match(name.replace("�", "").strip()):
         fam = n["family"].strip()
         gems = _gems(d)
-        return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), _numbered_stage(n["stage"]), fam, gems, fam)
+        return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), _numbered_stage(n["stage"]), fam, gems, fam,
+                         asc_nodes=_asc_nodes(d))
     m = _STAGE.match(name)
     stage, rest = (m["stage"], m["rest"]) if m else ("", name)
     gems = _gems(d)
     rest = rest.replace("�", "").strip()  # 게임이 잘라 저장한 파일 이름의 깨진 글자
     name = name.replace("�", "").strip()
-    return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest)
+    return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest,
+                     asc_nodes=_asc_nodes(d))
+
+
+def _asc_nodes(d: dict) -> list[str]:
+    out = []
+    for p in d.get("passives", []) or []:
+        i = p.get("id", "") if isinstance(p, dict) else ""
+        if i.startswith("Ascendancy") and i not in out:
+            out.append(i)
+    return out
 
 
 def _gems(d: dict) -> list[Gem]:
@@ -219,6 +231,7 @@ class ImportItem:
     label: str = ""  # 한국어 구간 ("액트 4")
     key: tuple = ()  # 정렬 순서
     name: str = ""  # 새 이름 ("낙뢰 몽크 04. 액트 4")
+    attributes: dict = field(default_factory=dict)  # 능력치 노드 선택 수 (Maxroll 만, .build 에는 칸이 없어 묶음 정보에)
 
 
 @dataclass
@@ -433,6 +446,11 @@ def apply_import(plan: ImportPlan, folder: Path, now: str, append: bool = False)
                                            ("author", plan.items[0].data.get("author", "") if plan.items else ""),
                                            ("link", plan.items[0].data.get("link", "") if plan.items else ""),
                                            ("imported", now)) if v}
+    attrs = {it.name: it.attributes for it in plan.items if it.attributes}
+    if attrs:
+        meta[plan.family]["attributes"] = (meta[plan.family].get("attributes", {}) if append else {}) | attrs
+    else:
+        meta[plan.family].pop("attributes", None) if not append else None
     save_meta(folder, meta)
     return written, moved
 
@@ -598,6 +616,8 @@ class GemPlan:
     now: list[Gem]
     upcoming: list[Gem]  # 아직 레벨이 안 되는 젬 (가까운 순)
     unlocked_at: list[Gem]  # 정확히 이 레벨에 새로 쓰게 되는 젬
+    asc: list = field(default_factory=list)  # 🎓 전직 계획 [(표시 이름, 찍었나)] — asc_plan
+    attrs: dict = field(default_factory=dict)  # 💪 능력치 노드 선택 수 {'str': n, ...} (Maxroll 로 등록한 빌드만)
 
 
 def plan(build: BuildFile, level: int) -> GemPlan:
@@ -709,6 +729,24 @@ def load_passive_ids(path: Path) -> dict[str, str]:
         return {}
 
 
+ATTR_KEYS = ("str", "dex", "int")  # Maxroll attributes 값 0/1/2 (듀얼리스트 빌드에서 0 이 가장 많아 0 = 힘으로 봄)
+
+
+def maxroll_attributes(p: dict) -> dict[str, int]:
+    """프로필 트리에서 찍은 능력치 노드의 선택 수 {'str': n, 'dex': n, 'int': n} (0 은 뺀다)."""
+    pv = p.get("passives") or {}
+    vs = pv.get("variants") or []
+    if not vs:
+        return {}
+    v = vs[min(int(pv.get("active") or 0), len(vs) - 1)]
+    taken = {str(h if isinstance(h, int) else h.get("id")) for h in v.get("history", [])}
+    out = {k: 0 for k in ATTR_KEYS}
+    for node, val in (v.get("attributes") or {}).items():
+        if str(node) in taken and 0 <= int(val) < 3:
+            out[ATTR_KEYS[int(val)]] += 1
+    return {k: n for k, n in out.items() if n}
+
+
 def _maxroll_passives(p: dict, ids: dict[str, str]) -> list[dict]:
     """프로필의 지금 트리 → [{'id'}, {'id', 'weapon_set': 1|2}]. 숫자는 노드 번호, {'id', 'set'} 은 무기 세트 노드."""
     pv = p.get("passives") or {}
@@ -745,14 +783,14 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
             if gems:
                 skills.append({"id": gems[0], "support_skills": [{"id": g} for g in gems[1:]]})
         if skills:
-            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills))
+            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills, maxroll_attributes(p)))
     stages.sort(key=lambda s: s[0])
     # 같은 레벨 프로필이 둘이면 뒤엣것(다듬은 판)만
     stages = [st for i, st in enumerate(stages) if i == len(stages) - 1 or stages[i + 1][0] != st[0]]
     items = []
     # 프로필 레벨 = 그 레벨에서 갖춘 모습 → 그 레벨부터 다음 프로필 전까지 (첫 구간은 1부터).
     # 반대로 잡으면 아직 못 쓰는 젬을 미리 안내하게 된다.
-    for i, (lv, passives, skills) in enumerate(stages):
+    for i, (lv, passives, skills, attrs) in enumerate(stages):
         lo = 1 if i == 0 else lv
         last = i == len(stages) - 1
         hi = 100 if last else max(stages[i + 1][0] - 1, lo)
@@ -760,6 +798,35 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
         d = {"name": f"{variant} - {doc.get('name', '')}", "ascendancy": asc, "skills": skills, "passives": passives,
              "author": author, "link": link}
         key, label = stage_label(variant)
-        items.append(ImportItem(d, variant, label, (key, i)))
+        items.append(ImportItem(d, variant, label, (key, i), attributes=attrs))
     title = str(doc.get("name", "")).strip()
     return ImportPlan(title, version_of(title), items)
+
+
+_STYLE = re.compile(r"^(Ascendancy\w+?)Style(\d+)Choice")
+
+
+def asc_plan(build: BuildFile, allocated: list[str], names: dict[str, list[str]], lang: str = "ko") -> list[tuple[str, bool]]:
+    """계획의 전직 노드 → [(이름, 찍었나)]. 스타일 안의 선택 노드(마스터 앳 암즈 1.0)는 '스타일 › 노드'.
+    names: guides/passive_names.json 의 {ID: [한국어, 영어]}. 이름을 모르는 노드는 ID 그대로."""
+    li = 0 if lang == "ko" else 1
+
+    def nm(i: str) -> str:
+        n = names.get(i)
+        return (n[li] or n[1 - li]) if n else i
+    out = []
+    for i in build.asc_nodes:
+        label = nm(i)
+        if m := _STYLE.match(i):
+            style = f"{m[1]}StyleSelection{m[2]}"
+            if style in names:
+                label = f"{nm(style)} › {label}"
+        out.append((label, i in allocated))
+    return out
+
+
+def load_passive_names(path: Path) -> dict[str, list[str]]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("names", {})
+    except (OSError, ValueError):
+        return {}

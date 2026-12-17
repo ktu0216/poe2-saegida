@@ -67,6 +67,28 @@ def _split_table(tv: TimerView) -> str:
 
 
 
+def _asc_html(asc: list, attrs: dict) -> list[str]:
+    """🎓 전직 계획 (게임 빌드 플래너는 전직 선택 노드를 보여 주지 않는다) + 💪 능력치 노드 선택 수."""
+    out = []
+    if asc:
+        done = sum(1 for _, d in asc if d)
+        left = [n for n, d in asc if not d]
+        out.append(f'<div style="margin-top:6px;color:{ACCENT}"><b>{t("🎓 전직 계획")}</b>'
+                   f' <span style="color:{DIM}">{t("({done}/{n} 찍음)", done=done, n=len(asc))}</span></div>')
+        if left:
+            out.append(f'<div>▶ <b style="color:{TEXT}">{html.escape(left[0])}</b></div>')
+            if len(left) > 1:
+                more = " · ".join(html.escape(n) for n in left[1:5]) + (" …" if len(left) > 5 else "")
+                out.append(f'<div style="color:{DIM}">{t("그다음:")} {more}</div>')
+        else:
+            out.append(f'<div style="color:{OK}">{t("✓ 계획한 전직 노드를 모두 찍었습니다")}</div>')
+    if attrs:
+        parts = [t("{a} {n}", a=t({"str": "힘", "dex": "민첩", "int": "지능"}[k]), n=n)
+                 for k, n in attrs.items() if n]
+        out.append(f'<div style="margin-top:4px;color:#c8bfae">{t("💪 능력치 노드 선택:")} {" · ".join(parts)}</div>')
+    return out
+
+
 def _gem_card(gems, names, game_ver: str = "") -> tuple[str, str]:
     """빌드 플래너 기준 (머리글, 본문): 스킬 아래 보조 젬 들여쓰기, 다음 레벨 젬. (미가공 젬은 Ctrl+C 도우미)
     game_ver: 로그로 안 게임 버전 — 빌드가 큰 버전 앞이면(0.5.5 빌드 + 1.0 게임) 경고 한 줄."""
@@ -86,6 +108,7 @@ def _gem_card(gems, names, game_ver: str = "") -> tuple[str, str]:
     if alone:
         out.append(f'<div style="margin-top:3px"><b style="color:{TEXT}">◆ {" · ".join(html.escape(names(g.id)) for g in alone)}</b>'
                    f' <span style="color:{DIM}">{t("(보조 젬 없음)")}</span></div>')
+    out += _asc_html(getattr(gems, "asc", []), getattr(gems, "attrs", {}))
     if gems.upcoming:
         lv = gems.upcoming[0].lo
         for g in (x for x in gems.upcoming if x.lo == lv):

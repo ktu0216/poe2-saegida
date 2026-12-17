@@ -25,7 +25,7 @@ from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
 from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
-                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, load_passive_ids, MAXROLL_API, scan, skill_info, main_skills, suggest_family,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, load_passive_ids, MAXROLL_API, asc_plan, load_passive_names, load_meta, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .gamepad import Controller as Gamepad
@@ -164,6 +164,8 @@ class Controller:
                 HOTKEYS["gems"] = key
                 break
         self.show_gem_card = False
+        self._passive_names: Optional[dict] = None  # 전직 노드 이름 (처음 쓸 때 읽는다)
+        self._asc_seen: dict[str, tuple] = {}  # 캐릭터 → (찍은 전직 노드 수, 시련 지역) — 바뀌면 다음 전직 알림
         # 게임에서 아이템에 Ctrl+C → 클립보드 감시로 장착 아이템과 비교
         self.item_msg = ""
         self.item_color = "#e8b04a"
@@ -531,6 +533,7 @@ class Controller:
             self.dirty = True
         self.overlay.show_mode_prompt(bool(c and c.mode_prompt))
         self._notify_level_up(c, gems)
+        self._notify_ascendancy(c, gems)
         self._auto_gear_check(snap)
         if self.gear_card and (fresh := self.gear_check_card()):  # 장비를 다시 등록하면 열린 카드도 바로 갱신
             self.gear_card = fresh
@@ -766,7 +769,30 @@ class Controller:
         fam = self.build_family(c)
         files = families(self.build_files).get(fam) if fam else None
         stage = pick_stage(files, act, c.level, ascended=c.ascension >= 1) if files else None
-        return plan(stage, c.level) if stage else None
+        if not stage:
+            return None
+        gp = plan(stage, c.level)
+        if self._passive_names is None:
+            self._passive_names = load_passive_names(config.resource_dir() / "guides" / "passive_names.json")
+        gp.asc = asc_plan(stage, c.ascendancy, self._passive_names, self.lang)
+        gp.attrs = load_meta(stage.path.parent).get(fam, {}).get("attributes", {}).get(stage.name, {}) if fam else {}
+        return gp
+
+    def _notify_ascendancy(self, c, gems) -> None:
+        """🎓 전직 계획의 다음 노드: 세케마의 시련(Sanctum_*)에 들어갈 때, 전직 노드를 하나 찍었을 때 알림 줄로.
+        게임 빌드 플래너는 전직 선택 노드(스타일 등)를 보여 주지 않는다."""
+        if c is None or gems is None or not gems.asc:
+            return
+        key = (len(c.ascendancy), c.zone if c.zone.lower().startswith("sanctum") else "")
+        prev = self._asc_seen.get(c.name)
+        self._asc_seen[c.name] = key
+        if prev is None or key == prev or (key[0] <= prev[0] and not key[1]):
+            return  # 처음 본 것·그대로·노드를 되돌리기만 하고 시련 밖이면 조용히
+        left = [n for n, d in gems.asc if not d]
+        if left:
+            self.flash = t("🎓 다음 전직: {node}", node=left[0]) + (
+                "  " + t("(그다음 {n}개 — 💎 카드)", n=len(left) - 1) if len(left) > 1 else "")
+            QTimer.singleShot(15000, self._clear_flash)
 
     def _notify_level_up(self, c, gems) -> None:
         if c is None or gems is None:

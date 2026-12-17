@@ -291,3 +291,18 @@ def test_passive_id_table_shipped():
     from poe2_overlay.builds import load_passive_ids
     ids = load_passive_ids(Path(__file__).parent.parent / "guides" / "passive_ids.json")
     assert len(ids) > 5000 and ids.get("3251") == "attributes1"
+
+
+def test_asc_plan_styles_and_attributes(tmp_path):
+    """🎓 전직 계획: 스타일 안 선택 노드는 '스타일 › 노드', 찍은 노드 표시. 💪 Maxroll 능력치 선택 수."""
+    from pathlib import Path
+    from poe2_overlay.builds import BuildFile, asc_plan, load_passive_names, maxroll_attributes
+    names = load_passive_names(Path(__file__).parent.parent / "guides" / "passive_names.json")
+    b = BuildFile(tmp_path / "x.build", "x", "Duelist1", "", "x", [],
+                  asc_nodes=["AscendancyDuelist1StyleSelection1", "AscendancyDuelist1Style1Choice1Notable2"])
+    got = asc_plan(b, ["AscendancyDuelist1StyleSelection1"], names, "ko")
+    assert got == [("성장기", True), ("성장기 › 무기 숙련: 파탄", False)]
+    assert asc_plan(b, [], names, "en")[1][0] == "Formative Years › Weapon Mastery: Ruin"
+    p = {"passives": {"active": 0, "variants": [{"history": [1, 2, {"id": 3, "set": 1}],
+                                                  "attributes": {"1": 0, "2": 1, "3": 0, "9": 2}}]}}
+    assert maxroll_attributes(p) == {"str": 2, "dex": 1}  # 안 찍은 9번은 뺀다
