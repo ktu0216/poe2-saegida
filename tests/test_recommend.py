@@ -27,8 +27,10 @@ def test_tower_shield_is_off_hand():
 
 
 def test_misfiled_tower_shield_moves_to_off_hand():
-    """0.2.4 까지는 '거대 방패' 칸에 따로 저장됐다. 양손 무기를 주 손에 들고 있어도(거인의 피) 보조 손으로."""
-    assert normalize_gear({"거대 방패": TOWER, MAIN: SWORD}) == {MAIN: SWORD, OFF: TOWER}
+    """0.2.4 까지는 '거대 방패' 칸에 따로 저장됐다. 주 손이 양손 무기면 구경만 한 방패일 수 있어 버린다."""
+    mace = ko("한손 철퇴", "물리 피해: 10-20", "초당 공격 횟수: 1.30")
+    assert normalize_gear({"거대 방패": TOWER, MAIN: mace}) == {MAIN: mace, OFF: TOWER}
+    assert normalize_gear({"거대 방패": TOWER, MAIN: SWORD}) == {MAIN: SWORD}
     bow_off = {OFF: TOWER, MAIN: SWORD}
     assert normalize_gear(dict(bow_off)) == bow_off
 

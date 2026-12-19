@@ -11,7 +11,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .items import MAIN, OFF, Item, giant_grip, parse_item
+from . import weaponsets as ws
+from .items import MAIN, OFF, Item, giant_grip, parse_item, strip_rolls
 
 RES_CAP = 75
 ELEMENTS = ("화염", "냉기", "번개")
@@ -67,6 +68,8 @@ class GearCheck:
     energy_shield: int = 0
     move_speed: int = 0
     tips: list[tuple[str, list[str], bool]] = field(default_factory=list)  # (칸, 넣을 원소들, 생명력도) — 칸별로 묶음
+    gear: dict[str, str] = field(default_factory=dict)  # 등록한 장비 전체 (모든 무기 세트)
+    active: int = 1  # 합계에 넣은 무기 세트
     weapon: Optional[tuple[int, int, Optional[float]]] = None  # 교체 시기: (요구 레벨, 캐릭터 레벨, DPS)
 
     @property
@@ -98,6 +101,61 @@ def _summary(it: Item) -> str:
     return head + ("<br>" + " · ".join(parts) if parts else "")
 
 
+_TAG = re.compile(r"\s*\((?:augmented|rune|implicit|enchant|crafted|fractured|desecrated)\)")
+_FIXED = re.compile(r"\s*—\s*(?:변경이 불가능한 값|Unscalable Value)$")
+_SKIP = ("요구 사항", "Requires", "Requirements", "홈:", "Sockets:", "아이템 레벨", "Item Level")
+_STATE = ("타락", "Corrupted", "스킬 부여", "Grants Skill")
+_RARITY_COLOR = {"고유": "#d98a4a", "Unique": "#d98a4a", "희귀": "#f0e27a", "Rare": "#f0e27a",
+                 "마법": "#9aa0ff", "Magic": "#9aa0ff"}
+
+
+def item_lines(text: str) -> tuple[list[str], list[str]]:
+    """복사한 아이템 글 → (속성 줄: 방어도·피해 등, 옵션 줄). 요구 사항·홈·등급 설명·이야기 글은 뺀다."""
+    parts = [[ln.strip() for ln in p.splitlines() if ln.strip()] for p in re.split(r"^-{8}\s*$", text.strip(), flags=re.M)]
+    parts = [p for p in parts if p]
+    clean = lambda ln: _FIXED.sub("", _TAG.sub("", strip_rolls(ln))).strip()
+    at = next((i for i, p in enumerate(parts) if p[0].startswith(("아이템 레벨", "Item Level"))), 0)
+    props = [clean(ln) for p in parts[1:at] for ln in p if ":" in ln and not ln.startswith(_SKIP)]
+    rest = parts[at + 1:] if at else parts[1:]
+    detailed = any(ln.startswith("{") for p in rest for ln in p)  # 자세한 복사: 옵션 줄 앞에 { … }
+    if not detailed and len(rest) > 1 and not any(c.isdigit() for c in "".join(rest[-1])) and not rest[-1][0].startswith(_STATE):
+        rest = rest[:-1]  # 고유 아이템의 이야기 글
+    mods = []
+    for p in rest:
+        if detailed and not (any(ln.startswith("{") for ln in p) or any(_TAG.search(ln) for ln in p)
+                             or p and p[0].startswith(_STATE)):
+            continue
+        mods += [clean(ln) for ln in p if not ln.startswith(("{", "(")) and not ln.startswith(_SKIP)]
+    return props, mods
+
+
+def detail_html(text: str) -> str:
+    """등록한 아이템 보기: 이름(등급 색) · 베이스 / 속성 / 옵션 줄."""
+    import html
+    it = parse_item(text)
+    if it is None:
+        return ""
+    esc = html.escape
+    name, _, base = it.name.partition(" / ")
+    props, mods = item_lines(text)
+    if it.is_weapon:
+        props.insert(0, f"DPS {it.dps:.0f}")
+    out = [f'<b style="color:{_RARITY_COLOR.get(it.rarity, "#ece6da")}">{esc(name)}</b>'
+           f' <span style="color:#9a9284">{esc(" · ".join(x for x in (base, it.item_class) if x))}</span>']
+    if props:
+        out.append(f'<span style="color:#9a9284">{esc(" · ".join(props))}</span>')
+    return "<br>".join(out + [esc(m) for m in mods])
+
+
+def short_name(text: str) -> str:
+    """세트 줄에 쓰는 이름: 희귀는 베이스, 나머지는 아이템 이름."""
+    it = parse_item(text)
+    if it is None:
+        return ""
+    parts = it.name.split(" / ")
+    return parts[-1] if it.rarity in ("희귀", "Rare") else parts[0]
+
+
 def _reward_item(rewards: list[str]) -> Optional[Item]:
     """받은 영구 보상 문구를 아이템 옵션처럼 읽는다 (저항·생명력)."""
     if not rewards:
@@ -105,8 +163,11 @@ def _reward_item(rewards: list[str]) -> Optional[Item]:
     return parse_item("아이템 종류: 반지\n아이템 희귀도: 희귀\n보상\n--------\n" + "\n".join(rewards) + "\n")
 
 
-def check(gear: dict[str, str], rewards: list[str], char_level: int, act: str, area_level: int = 0) -> GearCheck:
-    g = GearCheck(penalty=res_penalty(act, area_level), guess=area_level <= 1 and penalty_guess(act))
+def check(gear: dict[str, str], rewards: list[str], char_level: int, act: str, area_level: int = 0,
+          active: int = 1) -> GearCheck:
+    """active: 저항·방어 합계에 넣을 무기 세트 (다른 세트의 무기·방패는 세지 않는다)."""
+    g = GearCheck(penalty=res_penalty(act, area_level), guess=area_level <= 1 and penalty_guess(act), gear=gear, active=active)
+    gear = ws.view(gear, active)
     items = {k: parse_item(v) for k, v in gear.items()}
     main = items.get(MAIN)
     for key, icon in SLOTS:
@@ -192,9 +253,51 @@ def icon_png(folder, key: str, missing: bool) -> Optional[str]:
         return None
 
 
-def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
-    """→ (머리글 html, 본문 html, 테두리 색, 아이콘들). 칸 아이콘에 마우스를 올리면 칸 이름·아이템 (링크 tip:).
-    icons: (칸, 미등록?) → PNG 경로 (없으면 이모지)."""
+def _set_rows(g: GearCheck, count: int, icons) -> list[str]:
+    """무기 세트 줄: 합계에 넣은 세트는 [1세트]. 세트 이름 = 고르기 (g:set:), 무기 이름 = 아이템 보기 (g:item:)."""
+    import html
+    from .i18n import t
+    states = {k: st for k, _, st, _ in g.states}
+    rows = []
+    for n in range(1, max(count, g.active) + 1):
+        on = n == g.active
+        names = []
+        for base in (MAIN, OFF):
+            key = ws.hand_key(base, n)
+            if key in g.gear:
+                tip = html.escape(detail_html(g.gear[key]), quote=True)
+                names.append(f'<a href="tip:g:item:{key}|{tip}" style="color:#ece6da;text-decoration:none">'
+                             f'{html.escape(short_name(g.gear[key]))}</a>')
+            elif on and states.get(base) == "miss":
+                names.append(f'<span style="background-color:#6b2a22">&nbsp;{t(base)} {t("미등록")}&nbsp;</span>')
+        if n > 2 and not names and not on:
+            continue  # 3세트는 등록했을 때만
+        label = t("{n}세트", n=n)
+        label = f'<b style="color:#e8b04a">[{label}]</b>' if on else f'<span style="color:#9a9284">&nbsp;{label}&nbsp;</span>'
+        img = ""
+        if on and icons and (png := icons(MAIN, states.get(MAIN) == "miss")):
+            img = f'<img src="{png}" width="18" height="18"> '
+        rows.append(f'{img}<a href="g:set:{n}" style="text-decoration:none">{label}</a> '
+                    + (" + ".join(names) or '<span style="color:#6f685c">–</span>'))
+    return rows
+
+
+def _pick_rows(g: GearCheck, key: str, count: int) -> list[str]:
+    """고른 칸의 아이템 보기 + [등록 해제] [N세트로] [접기]."""
+    from .i18n import t
+    base, n = ws.split_key(key)
+    where = (t("{n}세트", n=n) + " " if n else "") + t(SLOT_NAME.get(base, base))
+    btn = lambda href, label, color="#e8b04a": f'<a href="{href}" style="color:{color};text-decoration:none">[{label}]</a>'
+    tools = [btn(f"g:del:{key}", t("등록 해제"), "#ff8a65")]
+    tools += [btn(f"g:move:{s}:{key}", t("{n}세트로", n=s)) for s in range(1, count + 1) if n and s != n]
+    tools.append(btn("g:item:", t("접기"), "#9a9284"))
+    return [f'<span style="color:#e8b04a">▾ {where}</span>', detail_html(g.gear[key]), "&nbsp; ".join(tools)]
+
+
+def card(g: GearCheck, act: str, lang: str = "ko", icons=None, count: int = 2, pick: str = "", undo: str = ""):
+    """→ (머리글 html, 본문 html, 테두리 색, 아이콘들). 칸 아이콘·무기 이름: 마우스를 올리면 아이템 보기, 누르면 카드 안에 고정.
+    링크 "tip:<누를 때 링크>|<올렸을 때 html>". icons: (칸, 미등록?) → PNG 경로 (없으면 이모지).
+    count: 무기 세트 수, pick: 펼쳐 볼 칸, undo: 방금 등록 해제한 아이템 이름."""
     import html
     from .i18n import act as tact, t
     esc = html.escape
@@ -206,17 +309,19 @@ def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
             f'· {esc(tact(act))} · {pen}</span>')
     cells = []
     for key, icon, st, name in g.states:
+        if key in (MAIN, OFF):
+            continue  # 손은 아래 무기 세트 줄에
         tip = esc(t(SLOT_NAME.get(key, key)) + (f": {name}" if name else ""), quote=True)
         if icons and st != "none" and (png := icons(key, st == "miss")):
             icon = f'<img src="{png}" width="22" height="22">'
         if st == "ok":
-            cells.append(f'<a href="tip:{tip}" style="text-decoration:none">{icon}</a>')
-        elif st == "miss":  # 미등록: 빨간 바탕
+            tip = esc(t(SLOT_NAME.get(key, key)) + "<br>" + detail_html(g.gear[key]), quote=True)
+            cells.append(f'<a href="tip:g:item:{key}|{tip}" style="text-decoration:none">{icon}</a>')
+        else:  # 미등록: 빨간 바탕
             cells.append(f'<a href="tip:{tip} — {esc(t("미등록"))}" style="text-decoration:none">'
                          f'<span style="background-color:#6b2a22">{icon}</span></a>')
-        else:  # 필요 없음 (양손 무기만 든 보조 손)
-            cells.append(f'<span style="color:#6f685c">&nbsp;–&nbsp;</span>')
     lines = ['<span style="font-size:large">' + "&nbsp;".join(cells) + "</span>"]
+    lines += _set_rows(g, count, icons)
     if g.missing:
         lines.append(dim(t("{slots} 미등록 — 끼고 있는 장비에 Ctrl+C 두 번 (합계는 일부만)",
                            slots=" · ".join(t(m) for m in g.missing))))
@@ -239,6 +344,13 @@ def card(g: GearCheck, act: str, lang: str = "ko", icons=None):
         req, lv, dps = g.weapon
         lines.append('<span style="color:#e8b04a">→ ' + t("무기 교체 시기 (요구 {req} · Lv {lv})", req=req, lv=lv)
                      + (f" · DPS {dps:.0f}" if dps else "") + "</span>")
+    if pick in g.gear:
+        lines += _pick_rows(g, pick, count)
+    elif undo:
+        lines.append(t("{name} 등록을 해제했습니다", name=esc(undo))
+                     + ' <a href="g:undo" style="color:#e8b04a;text-decoration:none">[' + t("되돌리기") + "]</a>")
+    else:
+        lines.append(dim(t("아이콘·무기를 누르면 등록한 아이템 보기 · 해제")))
     color = "#8fd18b" if g.ok and not g.weapon else ("#9a9284" if g.missing else "#e8b04a")
     return head, "<br>".join(lines), color, (("✕", "x:gear", t("닫기")),)
 

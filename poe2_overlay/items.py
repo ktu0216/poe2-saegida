@@ -32,8 +32,9 @@ _EN_KIND = {"Physical": "물리", "Fire": "화염", "Cold": "냉기", "Lightning
 _NUM = re.compile(r"^([^:{]+): ([\d.]+)")
 # "모든 소환수 스킬 레벨 +1", "+1 to Level of all Minion Skills" (셉터·투구·목걸이 등)
 _SKILL_LV = re.compile(r"모든 (.+?) 스킬 레벨 \+(\d+)|\+(\d+) to Level of all (.+?) Skills")
-_RES = re.compile(r"(?:\+(\d+)% (화염|냉기|번개|혼돈|카오스|모든 원소) 저항|(화염|냉기|번개|혼돈|카오스|모든 원소) 저항 \+(\d+)%)")
-_RES_EN = re.compile(r"\+(\d+)% to (Fire|Cold|Lightning|Chaos|all Elemental) Resistances?")
+# 저항은 음수도 있다 (벤토의 도박 "화염 저항 -1%")
+_RES = re.compile(r"(?:([+-]\d+)% (화염|냉기|번개|혼돈|카오스|모든 원소) 저항|(화염|냉기|번개|혼돈|카오스|모든 원소) 저항 ([+-]\d+)%)")
+_RES_EN = re.compile(r"([+-]\d+)% to (Fire|Cold|Lightning|Chaos|all Elemental) Resistances?")
 _LIFE = re.compile(r"(?:\+(\d+) 최대 생명력|(?:최대 생명력|생명력 최대치) \+(\d+)|^\+(\d+) to maximum Life$)")  # 게임 문구는 "생명력 최대치 +29"
 _MOVE = re.compile(r"이동 속도 (\d+)% 증가|(\d+)% increased Movement Speed")
 # 능력치: "민첩 +19" / "모든 능력치 +5" / "+19 to Dexterity" / "+5 to all Attributes"
@@ -67,7 +68,8 @@ _FLAT_KIND = {"회피": "evasion", "Evasion Rating": "evasion", "방어도": "ar
 JEWELRY = ("반지", "목걸이", "허리띠")
 _CAST = re.compile(r"^시전 속도 (\d+)% 증가$|^(\d+)% increased Cast Speed$")
 # 옵션 수치 뒤의 등급 범위 표기 제거: "화염 저항 +7(6-10)%" -> "화염 저항 +7%"
-_ROLL = re.compile(r"\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)")
+# 굴림 범위: "(13-17)", 음수 범위는 "(-40-+40)" · "(25--25)"
+_ROLL = re.compile(r"(?<=\d)\([+-]?\d+(?:\.\d+)?-[+-]?\d+(?:\.\d+)?\)")
 
 
 # 손에 드는 아이템: 아이템 종류(한/영) → 한 손 / 양손 / 보조 손 전용 (poe2db 아이템 분류)
@@ -166,6 +168,11 @@ def is_gear(item: "Item") -> bool:
     if any(w in item.item_class for w in _NOT_GEAR):
         return False
     return item.rarity not in ("화폐", "Currency")
+
+
+def strip_rolls(line: str) -> str:
+    """옵션 줄의 굴림 범위 "+17(13-17)%" → "+17%"."""
+    return _ROLL.sub("", line)
 
 
 def is_item_text(text: str) -> bool:
@@ -338,7 +345,7 @@ def normalize_gear(gear: dict[str, str]) -> dict[str, str]:
         it = parse_item(text)
         if it is None or not is_gear(it):
             continue
-        if key in (MAIN, OFF):
+        if key.split("@")[0] in (MAIN, OFF):  # 2·3세트는 "주 손@2" (weaponsets)
             out[key] = text
             continue
         if it.hand:
@@ -357,8 +364,9 @@ def normalize_gear(gear: dict[str, str]) -> dict[str, str]:
             out[MAIN] = texts[id(main)]
         if len(offs) == 1 and not (main is not None and main.hand == "two"):
             out[OFF] = texts[id(offs[0])]
-    elif OFF not in out and len(hands) == 1 and hands[0].hand == "off":
-        # 손 칸으로 저장하던 때에 종류를 몰라 따로 저장된 보조 손 ("거대 방패", 0.2.4 까지)
+    elif OFF not in out and len(hands) == 1 and hands[0].hand == "off" and parse_item(out[MAIN]).hand != "two":
+        # 손 칸으로 저장하던 때에 종류를 몰라 따로 저장된 보조 손 ("거대 방패", 0.2.4 까지).
+        # 주 손이 양손 무기면 구경만 한 방패가 자동 저장된 것일 수 있어 버린다 (2026-12-20)
         out[OFF] = texts[id(hands[0])]
     return out
 

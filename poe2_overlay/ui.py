@@ -947,7 +947,8 @@ class Toast(QWidget):
     @staticmethod
     def _hover(href: str) -> None:
         if href.startswith("tip:"):
-            QToolTip.showText(QCursor.pos(), href[4:])
+            tip = href[4:]
+            QToolTip.showText(QCursor.pos(), tip.partition("|")[2] if tip.startswith("g:") else tip)
         else:
             QToolTip.hideText()
 

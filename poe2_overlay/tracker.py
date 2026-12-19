@@ -154,6 +154,7 @@ class Character:
     # 단계 번호 -> 그 단계의 지역 (가이드에 단계를 넣거나 빼서 번호가 밀리면 같은 지역으로 step_flags 를 옮기는 데 쓴다)
     flag_zones: dict[str, str] = field(default_factory=dict)
     gear: dict[str, str] = field(default_factory=dict)  # 부위 -> 장착 기준 아이템 텍스트 (Ctrl+C)
+    gear_set: int = 1  # 장비 점검·비교에 쓰는 무기 세트 (카드에서 고름 — 들고 있는 세트는 로그에 없다)
     last_field_zone: str = ""  # 마지막으로 있던 마을 밖 지역
     jump_from: int = -1  # 단계를 건너뛰며 전진하기 직전 단계 (원래 지역으로 돌아오면 되돌린다)
     ascendancy: list[str] = field(default_factory=list)  # 찍은 전직 노드 ID (로그의 전직 패시브 줄)

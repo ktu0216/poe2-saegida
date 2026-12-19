@@ -77,7 +77,7 @@ CURRENCY_SHORT = {
            "alch": "alch", "vaal": "vaal", "annul": "annul", "mirror": "mirror", "chance": "chance"},
 }
 _NUM = re.compile(r"[+-]?\d+(?:\.\d+)?")
-_RANGE = re.compile(r"(\d+(?:\.\d+)?)\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)")  # 47(40-48): 값 47, 등급 40~48
+_RANGE = re.compile(r"(\d+(?:\.\d+)?)\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)")  # 47(40-48): 값 47, 등급 40~48
 _TAG = re.compile(r"\s*\((implicit|rune|enchant|desecrated|fractured|crafted)\)$")
 _FIXED = re.compile(r"\s*—\s*(변경이 불가능한 값|Unscalable Value)$")
 _LOCAL = re.compile(r"\s*\((특정|Local)\)$")

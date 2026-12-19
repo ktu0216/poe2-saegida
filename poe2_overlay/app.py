@@ -29,6 +29,7 @@ from .builds import (GemNames, apply_import, families, family_files, family_for_
                      uncut_advice)
 from .encounters import Encounters
 from .gamepad import Controller as Gamepad
+from . import weaponsets as ws
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import passives_for_game, RewardTable, load_passive_sources
@@ -171,7 +172,11 @@ class Controller:
         self.item_msg = ""
         self.item_color = "#e8b04a"
         self.last_item_text = ""
+        self._equip_seen: tuple[str, float] = ("", 0.0)  # 두 번 복사한 (아이템, 시각): 양손 무기를 보조 손으로 옮길지
+        self._gear_pick = ""  # 장비 점검 카드에 펼친 칸
+        self._gear_undo: tuple[str, str, str, int] = ("", "", "", 1)  # 등록 해제 되돌리기: (캐릭터, 칸, 아이템, 고른 세트)
         self._equip_undo: tuple[str, str] = ("", "")  # 반지 칸 옮기기: (방금 등록한 칸, 그 칸에 있던 아이템)
+        self._compare_set = 0  # 그 칸의 무기 세트
         self.compare_target = ""  # 마지막으로 비교한 장착 칸 (Ctrl+Alt+E 가 바꿀 칸)
         self.prev_copied: dict[str, str] = {}  # 부위 -> 직전에 복사한 아이템 (장착 기준이 없을 때 비교용)
         self._last_copy_at = 0.0
@@ -578,10 +583,11 @@ class Controller:
 
     def _auto_regex(self, c, snap, skills: list[dict]):
         kinds, weapons = regex_build_profile(skills)
-        if not weapons and MAIN in c.gear:  # 빌드로 무기를 모르면 등록한 주 손 무기 종류로
-            if self._weapon_cls[0] != c.gear[MAIN]:
-                it = parse_item(c.gear[MAIN])
-                self._weapon_cls = (c.gear[MAIN], CLASS_TO_WEAPON.get(it.item_class, "") if it else "")
+        worn = self._worn(c)
+        if not weapons and MAIN in worn:  # 빌드로 무기를 모르면 등록한 주 손 무기 종류로
+            if self._weapon_cls[0] != worn[MAIN]:
+                it = parse_item(worn[MAIN])
+                self._weapon_cls = (worn[MAIN], CLASS_TO_WEAPON.get(it.item_class, "") if it else "")
             if self._weapon_cls[1]:
                 weapons = [self._weapon_cls[1]]
         g = self._gear_state(snap)
@@ -886,58 +892,67 @@ class Controller:
             return
         self.last_item_text = text
         if item.hand:  # 무기·방패·집중구: 주 손 / 보조 손 두 칸
-            keys = hand_keys(item, c.gear)
-            filled, notes = hand_plan(item, c.gear)
+            count = ws.set_count(c.ascendancy, c.gear)
+            same = ws.find(c.gear, text)
+            n = ws.split_key(same)[1] if same else ws.compare_set(item, c.gear, c.gear_set, count)
+            gear = ws.view(c.gear, n)  # 비교는 한 세트 안에서
+            dest = ws.pick_set(item, c.gear, c.gear_set, count)
+            keys = hand_keys(item, gear)
+            filled, notes = hand_plan(item, gear)
             check = [MAIN, OFF]
         else:
+            n = dest = 0
+            gear = self._worn(c)
             keys = slot_keys(item.slot)  # 반지는 두 칸
-            filled = sorted((k for k in keys if k in c.gear),
-                            key=lambda k: defense_score(parse_item(c.gear[k]), build_profile(c.gear), self._weapon(c)))
+            filled = sorted((k for k in keys if k in gear),
+                            key=lambda k: defense_score(parse_item(gear[k]), build_profile(gear), self._weapon(c)))
             notes, check = [], keys
-        label = lambda k: t(slot_label(k, keys))
+        self._compare_set = n
+        tag = t("{n}세트", n=n) + " " if n and ws.used_sets(c.gear) not in ([], [1]) else ""
+        label = lambda k: tag + t(slot_label(k, keys))
         rec_html = self._rec_line(item, text, c)
         note_html = "".join(f'<br><span style="color:#e0b862">⚠ {t(n, **kw)}</span>' for n, kw in notes)
         hint = f'<br><span style="color:#9a9284">' + t("기준 없음 · 장착 중이면 Ctrl+C 한 번 더 → 등록") + '</span>'
-        if any(c.gear.get(k) == text for k in check):
-            k = next(k for k in check if c.gear.get(k) == text)
-            title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
+        if any(gear.get(k) == text for k in check):
+            k = next(k for k in check if gear.get(k) == text)
+            title, _, _ = compare(item, None, build_profile(gear), self._weapon(c))
             self._show_item(t("📌 장착 중 ({slot}) · {title}", slot=label(k), title=title) + rec_html, "#9a9284")
             return
         prev_text = self.prev_copied.get(item.slot)
         self.prev_copied[item.slot] = text
         if not filled and is_town(c.zone):  # 마을에서 복사한 건 대부분 상점/창고 아이템
             if prev_text and prev_text != text:  # 기준이 없으면 직전에 복사한 같은 부위 아이템과 비교
-                title, diffs, verdict = compare(item, parse_item(prev_text), build_profile(c.gear), self._weapon(c))
+                title, diffs, verdict = compare(item, parse_item(prev_text), build_profile(gear), self._weapon(c))
                 color = {1: "#8fd18b", -1: "#ff8a65"}.get(verdict, "#ece6da")
                 mark = t({1: "▲ 더 좋음", -1: "▼ 더 나쁨"}.get(verdict, "≈ 비슷"))
                 body = f'{mark} · {_slot_title(item, title)} {t("(직전 복사 대비)")}' + ("<br>" + " · ".join(diffs) if diffs else "")
                 self._show_item(body + rec_html + note_html + hint, color)
                 return
-            title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
+            title, _, _ = compare(item, None, build_profile(gear), self._weapon(c))
             self._show_item(f'{_slot_title(item, title)}' + rec_html + note_html + hint, "#ece6da")
             return
-        key = equip_key(item, c.gear)
-        if not is_town(c.zone) and key not in c.gear and not notes and (not filled or not item.hand):
-            # 마을 밖: 빈 칸 = 지금 장착 중인 아이템으로 본다 (양손 무기를 든 채 주운 방패처럼 안내가 붙는 경우는 제외)
+        key = equip_key(item, gear)
+        if not is_town(c.zone) and key not in gear and not item.hand:
+            # 마을 밖: 빈 칸 = 지금 장착 중인 아이템으로 본다. 손 장비는 세트가 여럿이고 주운 것일 수 있어 두 번 복사로만 (2026-12-20)
             c.gear[key] = text
             self.dirty = True
-            title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
+            title, _, _ = compare(item, None, build_profile(gear), self._weapon(c))
             self._show_item(t("📌 {slot} 장착 기준 저장 · {title}", slot=label(key), title=title) + rec_html, "#8fd18b")
             return
         if not filled:  # 비교할 기준이 없음 (예: 방패만 등록된 채 무기 복사)
-            title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
+            title, _, _ = compare(item, None, build_profile(gear), self._weapon(c))
             self._show_item(f'{_slot_title(item, title)}' + rec_html + note_html + hint, "#ece6da")
             return
         # 비교 대상: 칸이 여러 개면 가장 약한 쪽 (바꾼다면 그걸 뺀다)
         target = filled[0]
         self.compare_target = target
         marks = {1: "▲ 더 좋음", -1: "▼ 더 나쁨"}
-        title, diffs, verdict = compare(item, parse_item(c.gear[target]), build_profile(c.gear), self._weapon(c))
+        title, diffs, verdict = compare(item, parse_item(gear[target]), build_profile(gear), self._weapon(c))
         color = {1: "#8fd18b", -1: "#ff8a65"}.get(verdict, "#ece6da")
         if len(filled) > 1:  # 반지·두 손 무기: 두 칸 모두와 비교해 보여 준다 (바꾼다면 약한 쪽 기준 판정)
             body = f'{_slot_title(item, title)}'
             for k in filled:
-                _, d, v = compare(item, parse_item(c.gear[k]), build_profile(c.gear), self._weapon(c))
+                _, d, v = compare(item, parse_item(gear[k]), build_profile(gear), self._weapon(c))
                 body += (f'<br>{t(marks.get(v, "≈ 비슷"))} · {t("{slot} 대비", slot=label(k))}'
                          + (t(" (약한 쪽)") if k == target else "") + (" — " + " · ".join(d) if d else ""))
         else:
@@ -946,7 +961,8 @@ class Controller:
             if diffs:
                 body += "<br>" + " · ".join(diffs)
         body += rec_html + note_html
-        body += f'<br><span style="color:#9a9284">' + t("장착했으면 Ctrl+C 한 번 더 → 기준 갱신") + '</span>'
+        body += f'<br><span style="color:#9a9284">' + (
+            t("장착했으면 Ctrl+C 한 번 더 → {n}세트에 등록", n=dest) if dest != n else t("장착했으면 Ctrl+C 한 번 더 → 기준 갱신")) + '</span>'
         self._show_item(body, color)
 
     # ---------------------------------------------------------- 시세 키 (Ctrl+C 뒤 잠깐)
@@ -993,7 +1009,7 @@ class Controller:
         c = self.tracker.snapshot().character
         league = (c.league if c else "") or self.tracker.league  # 비어 있으면 거래소 목록의 지금 리그 (작업 스레드에서)
         level = c.level if c and c.level < 90 else 0  # 레벨링 중이면 지금 낄 수 있는 것만
-        profile = build_profile(c.gear) if c else ""
+        profile = build_profile(self._worn(c)) if c else ""
         text_lang = "en" if text.lstrip().startswith("Item Class:") else "ko"
         league, self._price_ssf = trade_league(league)  # SSF 는 같은 일반/하드코어 리그 시세
         self._price_mode = c.mode if c else ""
@@ -1079,7 +1095,12 @@ class Controller:
         if href.startswith("http"):
             webbrowser.open(href)
             return
-        if href.startswith("tip:"):  # 장비 칸 아이콘 (마우스를 올리면 정보)
+        if href.startswith("tip:g:"):  # 등록한 장비: 올리면 정보, 누르면 카드 안에 펼침
+            href = href[4:].partition("|")[0]
+        if href.startswith("tip:"):  # 미등록 칸 아이콘 (마우스를 올리면 정보)
+            return
+        if href.startswith("g:"):
+            self.on_gear_link(href)
             return
         if href == "x:gear":  # 시세 카드가 없을 때도 닫혀야 한다 (아래 시세 확인보다 먼저, 2026-10-22)
             self._clear_gear()
@@ -1171,9 +1192,9 @@ class Controller:
         if c is None or c.name in PLACEHOLDERS or not snap.step or not c.gear:
             return None
         act = self._gear_act(snap)
-        key = (c.name, tuple(sorted(c.gear.items())), len(c.rewards), c.level, act, c.area_level)
+        key = (c.name, tuple(sorted(c.gear.items())), len(c.rewards), c.level, act, c.area_level, c.gear_set)
         if self._gear_cache[0] != key:
-            self._gear_cache = (key, gearcheck.check(c.gear, c.rewards, c.level, act, c.area_level))
+            self._gear_cache = (key, gearcheck.check(dict(c.gear), c.rewards, c.level, act, c.area_level, c.gear_set))
         return self._gear_cache[1]
 
     def gear_check_card(self):
@@ -1182,9 +1203,44 @@ class Controller:
         if c is None or c.name in PLACEHOLDERS or not snap.step:
             return None
         act = self._gear_act(snap)
-        g = self._gear_state(snap) or gearcheck.check(c.gear, c.rewards, c.level, act, c.area_level)
+        g = self._gear_state(snap) or gearcheck.check(c.gear, c.rewards, c.level, act, c.area_level, c.gear_set)
         return gearcheck.card(g, act, "ko" if self.lang == "ko" else "en",
-                              icons=lambda key, miss: gearcheck.icon_png(config.APP_DIR / "icons", key, miss))
+                              icons=lambda key, miss: gearcheck.icon_png(config.APP_DIR / "icons", key, miss),
+                              count=ws.set_count(c.ascendancy, c.gear), pick=self._gear_pick,
+                              undo=gearcheck.short_name(self._gear_undo[2]) if self._gear_undo[0] == c.name else "")
+
+    def on_gear_link(self, href: str) -> None:
+        """장비 점검 카드: g:item:칸 펼치기 / g:del:칸 등록 해제 / g:undo 되돌리기 / g:set:N 세트 고르기 / g:move:N:칸 옮기기."""
+        c = self.tracker.snapshot().character
+        if c is None or not self.gear_card:
+            return
+        cmd, _, arg = href[2:].partition(":")
+        if cmd == "item":
+            self._gear_pick = "" if arg == self._gear_pick else arg
+        elif cmd == "set" and arg.isdigit():
+            c.gear_set = int(arg)
+            self.dirty = True
+        elif cmd == "del" and arg in c.gear:
+            self._gear_undo = (c.name, arg, c.gear.pop(arg), c.gear_set)
+            self._gear_pick = ""
+            if c.gear_set not in ws.used_sets(c.gear):  # 고른 세트가 비었으면 1세트로
+                c.gear_set = 1
+            self.dirty = True
+        elif cmd == "undo" and self._gear_undo[0] == c.name:
+            _, key, text, active = self._gear_undo
+            if key not in c.gear:  # 그 사이 다른 장비를 등록했으면 그대로 둔다
+                c.gear[key], c.gear_set = text, active
+                self.dirty = True
+            self._gear_undo = ("", "", "", 1)
+        elif cmd == "move":
+            n, _, key = arg.partition(":")
+            if key in c.gear and n.isdigit():
+                self._gear_pick = ws.move(c.gear, key, int(n))
+                self._gear_undo = self._equip_undo = ("", "", "", 1), ("", "")
+                self.dirty = True
+        self._gear_clear.start(90000)
+        self.gear_card = self.gear_check_card()
+        self.refresh()
 
     def toggle_gear_check(self) -> None:
         if self.gear_card:
@@ -1198,6 +1254,7 @@ class Controller:
 
     def _clear_gear(self) -> None:
         self.gear_card = None
+        self._gear_pick, self._gear_undo = "", ("", "", "", 1)
         self._toast_clickable()
         self.refresh()
 
@@ -1364,9 +1421,15 @@ class Controller:
             self._toast_clickable()
 
     @staticmethod
+    def _worn(c) -> dict[str, str]:
+        """고른 무기 세트를 든 상태의 장비 (비교·빌드 유형·정규식용)."""
+        return ws.view(c.gear, c.gear_set)
+
+    @staticmethod
     def _weapon(c) -> Optional[Item]:
         """비교 기준 주 손 무기 (공격형 빌드의 공격력 % 계산용)."""
-        it = parse_item(c.gear[MAIN]) if c is not None and MAIN in c.gear else None
+        text = ws.view(c.gear, c.gear_set).get(MAIN) if c is not None else None
+        it = parse_item(text) if text else None
         return it if it is not None and it.is_weapon else None
 
     def _show_uncut(self, kind: str, level: int) -> None:
@@ -1397,12 +1460,27 @@ class Controller:
         item = parse_item(self.last_item_text) if self.last_item_text else None
         if c is None or item is None or not is_gear(item):  # 젬·화폐(미가공 젬 등)는 장착 기준이 아니다
             return
-        keys = hand_keys(item, c.gear) if item.hand else slot_keys(item.slot)
-        name = lambda k: t(slot_label(k, keys))
+        if item.hand:  # 무기 세트: 등록된 세트, 아니면 알맞은 세트의 손 칸 두 개에서
+            same = ws.find(c.gear, self.last_item_text)
+            n = ws.split_key(same)[1] if same else ws.pick_set(item, c.gear, c.gear_set, ws.set_count(c.ascendancy, c.gear))
+            gear = ws.view(c.gear, n)
+            full = lambda k: ws.hand_key(k, n)
+        else:
+            n, gear, full = 0, c.gear, lambda k: k
+        keys = hand_keys(item, gear) if item.hand else slot_keys(item.slot)
+        tag = t("{n}세트", n=n) + " " if n and set(ws.used_sets(c.gear)) | {n} != {1} else ""
+        name = lambda k: tag + t(slot_label(k, keys))
         how = f"{via} → " if via else ""
-        title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
-        cur = next((k for k in ([MAIN, OFF] if item.hand else keys) if c.gear.get(k) == self.last_item_text), None)
+        title, _, _ = compare(item, None, build_profile(self._worn(c)), self._weapon(c))
+        cur = next((k for k in ([MAIN, OFF] if item.hand else keys) if gear.get(k) == self.last_item_text), None)
         if cur is not None:
+            seen, self._equip_seen = self._equip_seen, (self.last_item_text, time.monotonic())
+            if item.hand == "two" and (seen[0] != self.last_item_text or time.monotonic() - seen[1] > 60):
+                # 확인하려고 다시 복사한 것일 수 있다: 바로 옮기지 않고 한 번 더 할 때만 (2026-12-20)
+                self._show_item(t("📌 {how}{slot} 에 이미 등록됨 · {title}", how=how, slot=name(cur), title=title)
+                                + '<br><span style="color:#9a9284">'
+                                + t("양손 무기를 한 손에 하나씩 들었다면 한 번 더 두 번 복사 → 다른 손으로") + '</span>', "#9a9284")
+                return
             if item.hand == "two" and cur == MAIN:
                 keys = [MAIN, OFF]  # 양손 무기를 다시 등록 = 두 손에 하나씩 (거인의 피 등) → 보조 손으로 옮긴다
             if len(keys) == 1:
@@ -1410,21 +1488,27 @@ class Controller:
             # 반지·한 손 무기처럼 칸이 둘: 다시 등록하면 다른 칸으로 옮긴다 (원래 칸은 등록 전 아이템으로 되돌림)
             key = keys[(keys.index(cur) + 1) % len(keys)] if cur in keys else keys[0]
             back_key, back_text = self._equip_undo
-            if back_key == cur and back_text:
-                c.gear[cur] = back_text
+            if back_key == full(cur) and back_text:
+                gear[cur] = back_text
             else:
-                c.gear.pop(cur, None)
+                gear.pop(cur, None)
         else:
-            key = equip_key(item, c.gear, self.compare_target)
+            key = equip_key(item, gear, self.compare_target if self._compare_set == n else "")
         dropped = ""
-        if item.hand == "two" and keys == [MAIN] and OFF in c.gear:
-            dropped = c.gear.pop(OFF)  # 양손 무기: 보조 손은 비운다 (양손을 한 손에 든다면 보조 손을 다시 등록)
-        self._equip_undo = (key, c.gear.get(key, ""))
-        c.gear[key] = self.last_item_text
+        if item.hand == "two" and keys == [MAIN] and OFF in gear:
+            dropped = gear.pop(OFF)  # 양손 무기: 보조 손은 비운다 (양손을 한 손에 든다면 보조 손을 다시 등록)
+        self._equip_undo = (full(key), gear.get(key, ""))
+        self._equip_seen = (self.last_item_text, time.monotonic())
+        self._gear_undo = ("", "", "", 1)  # 새로 등록했으면 지난 해제는 되돌리지 않는다
+        gear[key] = self.last_item_text
+        if item.hand:
+            ws.put_back(c.gear, n, gear)
         self.dirty = True
         msg = t("📌 {how}{slot} 장착 기준 등록 · {title}", how=how, slot=name(key), title=title)
         if dropped:
             msg += f'<br><span style="color:#9a9284">' + t("보조 손 기준을 비움 — 양손 무기를 한 손에 든다면 보조 손 아이템도 다시 등록") + '</span>'
+        if n and n != c.gear_set:
+            msg += f'<br><span style="color:#9a9284">' + t("다른 세트라면 🛡 장비 점검에서 옮기기") + '</span>'
         if len(keys) > 1:
             other = name(keys[(keys.index(key) + 1) % len(keys)])
             msg += f'<br><span style="color:#9a9284">' + t("{other} 자리에 꼈다면 한 번 더 두 번 복사 (또는 {key})", other=other, key=HOTKEYS["equip"]) + '</span>'

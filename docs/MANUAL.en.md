@@ -102,7 +102,7 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 
 - Hover a piece of gear in game and press `Ctrl+C` → compared with what you wear in that slot: `▲ better / ▼ worse / ≈ similar` plus the differences.
 - **🧩 Build wants**: the compare card shows which of the mods your build recommends for that slot the item has (`✓`) or lacks (`✗`). It checks only that a mod is present, not its value. `+N more` are mods it cannot check or incidental ones such as attributes and mana. It needs a build file that includes gear, or a build added from a Maxroll link (re-add Maxroll builds registered in 0.2.4 or earlier).
-- **Saving what you wear**: `Ctrl+C` twice quickly on the equipped item (or `Ctrl+Alt+E`). The first item you copy outside town is saved automatically.
+- **Saving what you wear**: `Ctrl+C` twice quickly on the equipped item (or `Ctrl+Alt+E`). The first armour or jewellery you copy outside town is saved automatically (weapons and shields only when copied twice).
 - **Rings** have two slots: a saved ring goes to the weaker slot; double-copy again to move it to the other one. Comparisons are shown against both rings.
 - **Weapons, shields and foci** share two slots: **main hand / off hand**.
   - A one-handed weapon is saved to the main hand; if you dual wield, double-copy again to move it to the off hand. Comparisons use the weaker hand and show both.
@@ -142,6 +142,9 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 
 - Registered worn gear + permanent rewards − the campaign resistance penalty (act 2 −10% … endgame −60%) gives your elemental resistances, life and defences. You never type resistances in.
 - 🛡 at the panel's top right or Right-click → `🛡 Gear check`. It opens once per act on your first town visit.
+- **View saved gear**: hover a slot icon or weapon name to see the item, or click it to open it in the card.
+- **Remove**: **[Remove]** under the opened item, then **[Undo]** if it was a mistake.
+- **Weapon sets**: 2 by default, 3 with the ascendancy node that grants a third set (read from the log). A weapon copied twice goes to the set that already has that type, then one missing its pair, then an empty one; if all are full it replaces the weapon in the selected set. Only the set in brackets, like `[Set 1]`, counts towards the totals; click another set to switch. The log does not say which set you hold, so this is not automatic. Wrong set? Click the weapon → **[to set 2]**.
 - **Panel line**: until every slot is registered it shows `🛡 Gear registered 7/9 · left: Gloves · Ring 2`; after that, only when a resistance is below 75%: `🛡 Low res Fire 51 · Lightning 38`.
   - It turns a stronger colour when a boss is near, and the one-line boss panel also gets the low resistances.
   - Turn it off with Right-click → **Show low resistances on the panel**.

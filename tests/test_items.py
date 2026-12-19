@@ -378,3 +378,39 @@ def test_quiver_attack_gain_vs_skill_level():
     assert round(attack_gain(eq, bow)) == 55 and round(attack_gain(shop, bow)) == 41
     _, diffs, verdict = compare(shop, eq, "attack", bow)
     assert verdict == -1 and diffs[0].startswith("공격력 -14%")
+
+
+VENTOR = """아이템 종류: 반지
+아이템 희귀도: 고유
+벤토의 도박
+황금 반지
+--------
+아이템 레벨: 66
+--------
+{ 고유 속성 부여 — 생명력 }
+생명력 최대치 +74(0-80)
+{ 고유 속성 부여 — 출현 }
+발견하는 아이템 희귀도 14(25--25)% 감소
+{ 고유 속성 부여 — 원소, 화염, 저항 }
+화염 저항 -1(-40-+40)%
+{ 고유 속성 부여 — 원소, 냉기, 저항 }
+냉기 저항 +20(-40-+40)%
+{ 고유 속성 부여 — 원소, 번개, 저항 }
+번개 저항 +35(-40-+40)%
+"""
+
+
+def test_negative_roll_ranges():
+    """벤토의 도박: 범위가 음수(-40-+40)면 저항을 통째로 놓치던 문제 (2026-12-20)."""
+    from poe2_overlay.gearcheck import item_lines
+    from poe2_overlay.items import parse_item
+    it = parse_item(VENTOR)
+    assert it.res == {"화염": -1, "냉기": 20, "번개": 35} and it.life == 74
+    assert "발견하는 아이템 희귀도 14% 감소" in item_lines(VENTOR)[1]
+    en = parse_item("Item Class: Rings\nRarity: Unique\nVentor's Gamble\nGold Ring\n--------\n-12(-40-+40)% to Cold Resistance\n")
+    assert en.res == {"냉기": -12}
+
+
+def test_trade_reads_negative_ranges():
+    from poe2_overlay.trade import _skeleton
+    assert _skeleton("냉기 저항 +20(-40-+40)%") == _skeleton("냉기 저항 +20%")
