@@ -299,10 +299,30 @@ def test_asc_plan_styles_and_attributes(tmp_path):
     from poe2_overlay.builds import BuildFile, asc_plan, load_passive_names, maxroll_attributes
     names = load_passive_names(Path(__file__).parent.parent / "guides" / "passive_names.json")
     b = BuildFile(tmp_path / "x.build", "x", "Duelist1", "", "x", [],
-                  asc_nodes=["AscendancyDuelist1StyleSelection1", "AscendancyDuelist1Style1Choice1Notable2"])
-    got = asc_plan(b, ["AscendancyDuelist1StyleSelection1"], names, "ko")
-    assert got == [("성장기", True), ("성장기 › 무기 숙련: 파탄", False)]
-    assert asc_plan(b, [], names, "en")[1][0] == "Formative Years › Weapon Mastery: Ruin"
+                  asc_nodes=["AscendancyDuelist1StyleSelection3", "AscendancyDuelist1Style3Choice1Notable1",
+                             "AscendancyDuelist1Style1Choice1Notable2"])
+    got = asc_plan(b, ["AscendancyDuelist1StyleSelection3"], names, "ko")
+    assert got == [("전투의 전통", True), ("전투의 전통 › 바알 유물", False), ("무기 숙련: 파탄", False)]
+    assert asc_plan(b, [], names, "en")[1][0] == "Traditions of Combat › Vaal Artefacts"
     p = {"passives": {"active": 0, "variants": [{"history": [1, 2, {"id": 3, "set": 1}],
                                                   "attributes": {"1": 0, "2": 1, "3": 0, "9": 2}}]}}
     assert maxroll_attributes(p) == {"str": 2, "dex": 1}  # 안 찍은 9번은 뺀다
+
+
+def test_asc_order_by_stage_and_start_node(tmp_path):
+    """🎓 순서는 앞 구간에 먼저 나온 노드부터, 되돌린 노드는 빼고. 시작 노드는 계획에 넣지 않는다."""
+    from poe2_overlay.builds import BuildFile, _asc_nodes, asc_order
+    mk = lambda n, nodes: BuildFile(tmp_path / n, n, "Duelist1", "", "x", [], asc_nodes=nodes)
+    s = [mk("x 10. c", ["S2", "Sel", "S3", "Three"]), mk("x 01. a", []), mk("x 02. b", ["S3", "Three", "Old"])]
+    assert asc_order(s[0], s) == ["S3", "Three", "S2", "Sel"]
+    assert asc_order(s[2], s) == ["S3", "Three", "Old"]
+    d = {"passives": [{"id": "AscendancyDuelist1Start"}, {"id": "AscendancyDuelist1StyleSelection1"}, {"id": "spells18"}]}
+    assert _asc_nodes(d) == ["AscendancyDuelist1StyleSelection1"]
+
+
+def test_asc_card_only_claims_next_when_ordered():
+    from poe2_overlay.ui import _asc_html
+    asc = [("A", True), ("B", False), ("C", False)]
+    assert "▶" in "".join(_asc_html(asc, {}, True))
+    plain = "".join(_asc_html(asc, {}, False))
+    assert "▶" not in plain and "B · C" in plain

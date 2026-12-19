@@ -445,6 +445,8 @@ EN: dict[str, str] = {
     "(그다음 {n}개 — 💎 카드)": "({n} more — 💎 card)",
     "({done}/{n} 찍음)": "({done}/{n} taken)",
     "그다음:": "Then:",
+    "남은 노드 (순서 무관):": "Remaining (any order):",
+    "🎓 남은 전직 {n}개: {nodes}": "🎓 {n} ascendancy nodes left: {nodes}",
     "✓ 계획한 전직 노드를 모두 찍었습니다": "✓ All planned ascendancy nodes taken",
     "💪 능력치 노드 선택:": "💪 Attribute picks:",
     "{a} {n}": "{a} {n}",

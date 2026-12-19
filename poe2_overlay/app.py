@@ -774,8 +774,10 @@ class Controller:
         gp = plan(stage, c.level)
         if self._passive_names is None:
             self._passive_names = load_passive_names(config.resource_dir() / "guides" / "passive_names.json")
-        gp.asc = asc_plan(stage, c.ascendancy, self._passive_names, self.lang)
-        gp.attrs = load_meta(stage.path.parent).get(fam, {}).get("attributes", {}).get(stage.name, {}) if fam else {}
+        meta = load_meta(stage.path.parent).get(fam, {})
+        gp.asc_ordered = "maxroll.gg/" in meta.get("link", "")  # 다른 출처의 파일은 노드 순서에 뜻이 없다
+        gp.asc = asc_plan(stage, c.ascendancy, self._passive_names, self.lang, files if gp.asc_ordered else None)
+        gp.attrs = meta.get("attributes", {}).get(stage.name, {})
         return gp
 
     def _notify_ascendancy(self, c, gems) -> None:
@@ -789,7 +791,10 @@ class Controller:
         if prev is None or key == prev or (key[0] <= prev[0] and not key[1]):
             return  # 처음 본 것·그대로·노드를 되돌리기만 하고 시련 밖이면 조용히
         left = [n for n, d in gems.asc if not d]
-        if left:
+        if left and not gems.asc_ordered:
+            self.flash = t("🎓 남은 전직 {n}개: {nodes}", n=len(left), nodes=" · ".join(left[:3]) + (" …" if len(left) > 3 else ""))
+            QTimer.singleShot(15000, self._clear_flash)
+        elif left:
             self.flash = t("🎓 다음 전직: {node}", node=left[0]) + (
                 "  " + t("(그다음 {n}개 — 💎 카드)", n=len(left) - 1) if len(left) > 1 else "")
             QTimer.singleShot(15000, self._clear_flash)

@@ -67,15 +67,18 @@ def _split_table(tv: TimerView) -> str:
 
 
 
-def _asc_html(asc: list, attrs: dict) -> list[str]:
-    """🎓 전직 계획 (게임 빌드 플래너는 전직 선택 노드를 보여 주지 않는다) + 💪 능력치 노드 선택 수."""
+def _asc_html(asc: list, attrs: dict, ordered: bool = False) -> list[str]:
+    """🎓 전직 계획 (게임 빌드 플래너는 전직 선택 노드를 보여 주지 않는다) + 💪 능력치 노드 선택 수.
+    ordered 가 아니면 찍는 순서를 모르므로 ▶ 다음 없이 남은 노드를 모두 나열한다."""
     out = []
     if asc:
         done = sum(1 for _, d in asc if d)
         left = [n for n, d in asc if not d]
         out.append(f'<div style="margin-top:6px;color:{ACCENT}"><b>{t("🎓 전직 계획")}</b>'
                    f' <span style="color:{DIM}">{t("({done}/{n} 찍음)", done=done, n=len(asc))}</span></div>')
-        if left:
+        if left and not ordered:
+            out.append(f'<div style="color:#c8bfae">{t("남은 노드 (순서 무관):")} {" · ".join(html.escape(n) for n in left)}</div>')
+        elif left:
             out.append(f'<div>▶ <b style="color:{TEXT}">{html.escape(left[0])}</b></div>')
             if len(left) > 1:
                 more = " · ".join(html.escape(n) for n in left[1:5]) + (" …" if len(left) > 5 else "")
@@ -108,7 +111,7 @@ def _gem_card(gems, names, game_ver: str = "") -> tuple[str, str]:
     if alone:
         out.append(f'<div style="margin-top:3px"><b style="color:{TEXT}">◆ {" · ".join(html.escape(names(g.id)) for g in alone)}</b>'
                    f' <span style="color:{DIM}">{t("(보조 젬 없음)")}</span></div>')
-    out += _asc_html(getattr(gems, "asc", []), getattr(gems, "attrs", {}))
+    out += _asc_html(getattr(gems, "asc", []), getattr(gems, "attrs", {}), getattr(gems, "asc_ordered", False))
     if gems.upcoming:
         lv = gems.upcoming[0].lo
         for g in (x for x in gems.upcoming if x.lo == lv):

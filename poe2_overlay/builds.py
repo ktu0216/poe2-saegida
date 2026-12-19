@@ -64,7 +64,7 @@ class BuildFile:
     gems: list[Gem]
     label: str = ""  # 화면 표시용 묶음 이름 (잘리지 않은 뒷부분)
     version: str = ""  # 빌드가 맞춘 게임 버전 ("0.5.5"): 원래 이름의 [0.5.5] 또는 등록 때 적어 둔 것
-    asc_nodes: list[str] = field(default_factory=list)  # 계획의 전직 노드 ID (파일 순서 = 찍는 순서)
+    asc_nodes: list[str] = field(default_factory=list)  # 계획의 전직 노드 ID (파일 순서 — 찍는 순서라는 보장은 없다, asc_order)
 
     @property
     def acts(self) -> set[str]:
@@ -130,7 +130,8 @@ def _asc_nodes(d: dict) -> list[str]:
     out = []
     for p in d.get("passives", []) or []:
         i = p.get("id", "") if isinstance(p, dict) else ""
-        if i.startswith("Ascendancy") and i not in out:
+        # 시작 노드(Ascendancy…Start)는 찍는 노드가 아니라 로그에도 안 나온다
+        if i.startswith("Ascendancy") and not re.search(r"Start_?$", i) and i not in out:
             out.append(i)
     return out
 
@@ -617,6 +618,7 @@ class GemPlan:
     upcoming: list[Gem]  # 아직 레벨이 안 되는 젬 (가까운 순)
     unlocked_at: list[Gem]  # 정확히 이 레벨에 새로 쓰게 되는 젬
     asc: list = field(default_factory=list)  # 🎓 전직 계획 [(표시 이름, 찍었나)] — asc_plan
+    asc_ordered: bool = False  # asc 가 찍는 순서인가 (Maxroll 로 등록한 빌드만). 아니면 남은 노드 목록일 뿐
     attrs: dict = field(default_factory=dict)  # 💪 능력치 노드 선택 수 {'str': n, ...} (Maxroll 로 등록한 빌드만)
 
 
@@ -803,11 +805,26 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
     return ImportPlan(title, version_of(title), items)
 
 
-_STYLE = re.compile(r"^(Ascendancy\w+?)Style(\d+)Choice")
+# 스타일 노드에서 고르는 선택지는 Notable1 뿐 (전투의 전통 › 바알 유물). ID 에 Style 이 있어도 Small 은 길목 노드,
+# 무기 숙련은 '다재다능한 대가'의 무료 선택이라 스타일을 찍기 전에도 찍힌다 (2026-12-12 로그)
+_STYLE = re.compile(r"^(Ascendancy\w+?)Style(\d+)Choice\d+Notable1_?$")
 
 
-def asc_plan(build: BuildFile, allocated: list[str], names: dict[str, list[str]], lang: str = "ko") -> list[tuple[str, bool]]:
-    """계획의 전직 노드 → [(이름, 찍었나)]. 스타일 안의 선택 노드(마스터 앳 암즈 1.0)는 '스타일 › 노드'.
+def asc_order(build: BuildFile, stages: list[BuildFile]) -> list[str]:
+    """찍는 순서: 앞 구간에 먼저 나온 노드부터, 같은 구간 안에서는 파일(Maxroll history) 순서.
+    지금 구간 계획에 없는 노드(나중에 되돌린 것)는 뺀다."""
+    out: list[str] = []
+    for s in sorted(stages, key=lambda b: b.name):
+        out += [i for i in s.asc_nodes if i in build.asc_nodes and i not in out]
+        if s.name == build.name:
+            break
+    return out + [i for i in build.asc_nodes if i not in out]
+
+
+def asc_plan(build: BuildFile, allocated: list[str], names: dict[str, list[str]], lang: str = "ko",
+             stages: Optional[list[BuildFile]] = None) -> list[tuple[str, bool]]:
+    """계획의 전직 노드 → [(이름, 찍었나)]. 스타일에서 고르는 선택지(마스터 앳 암즈 1.0)는 '스타일 › 노드'.
+    stages: 같은 묶음의 구간들 — 주면 asc_order 순서로.
     names: guides/passive_names.json 의 {ID: [한국어, 영어]}. 이름을 모르는 노드는 ID 그대로."""
     li = 0 if lang == "ko" else 1
 
@@ -815,7 +832,7 @@ def asc_plan(build: BuildFile, allocated: list[str], names: dict[str, list[str]]
         n = names.get(i)
         return (n[li] or n[1 - li]) if n else i
     out = []
-    for i in build.asc_nodes:
+    for i in (asc_order(build, stages) if stages else build.asc_nodes):
         label = nm(i)
         if m := _STYLE.match(i):
             style = f"{m[1]}StyleSelection{m[2]}"
