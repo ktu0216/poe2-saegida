@@ -35,7 +35,7 @@ https://github.com/user-attachments/assets/2c27bfc5-b0f1-4ccb-b99c-745cacdffff7
 |---|---|
 | **Auto-advancing guide** | The guide step follows you as you change areas. Quick town visits are ignored, and it won't move past a step until its boss is dead. |
 | **Boss fight tracking** | Boss lines mark the fight start, phases and the kill; during a fight the panel shrinks to one line. |
-| **Permanent rewards & quest passives** | Which campaign rewards (resistances, spirit, life…) and how many of the 24 quest passive points you have, and what is still left in this act. |
+| **Permanent rewards & quest passives** | Which campaign rewards (resistances, spirit, life…) and how many of the 20 quest passive points (as of 1.0) you have, and what is still left in this act. |
 | **Zone layout tips 🧭** | Short "follow the wall clockwise" style hints for each area. |
 | **XP efficiency** | Experience penalty from your level vs. the area level. |
 | **Act split timer** | Time per act and the difference to your best previous character (PB). |
@@ -43,8 +43,8 @@ https://github.com/user-attachments/assets/2c27bfc5-b0f1-4ccb-b99c-745cacdffff7
 | **Price check 💰** | Ctrl+V within 2 s after Ctrl+C — lowest and middle trade prices (with exalted equivalents); toggle filters on the card. |
 | **Gear check 🛡** | From what you wear + permanent rewards − the per-act resistance penalty: are your resistances and life enough, and which slot to fix. Low resistances stay on the panel as one line. |
 | **Vendor regex 🔎** | Talk to a vendor and a shop search regex for your build's skills, weapon and missing resistances is copied to the clipboard. |
-| **Gem guide** | Reads the build linked in the in-game Build Planner and shows the skills and supports for your level, and what unlocks next. |
-| **Build zip sorting 📦** | Zips downloaded from build sites go into the Build Planner numbered in order (`Build 01. Act 1`), with the build's game version shown. |
+| **Gem guide** | Reads the build linked in the in-game Build Planner and shows the skills and supports for your level, and what unlocks next, plus the ascendancy nodes left in the build's plan. |
+| **Build zip sorting 📦** | Zips downloaded from build sites go into the Build Planner numbered in order (`Build 01. Act 1`), with the build's game version shown. You can also paste a Maxroll planner link. |
 | **Completion card · LiveSplit** | Finish the campaign and a shareable card (PNG) with your act times is saved; splits export to a LiveSplit file. |
 | **Endgame log** | For characters that finished the campaign: maps this session, average time, deaths, pinnacle boss attempts and kills. |
 | **English / 한국어** | Works with the Steam/GGG (English) and Kakao (Korean) clients. The screen language can be chosen separately. |
@@ -97,7 +97,7 @@ On the first run it reads your whole log, so earlier characters' progress and sp
 | `Ctrl+Alt+↑` / `↓` | Opacity |
 | 🎮 Double-tap R3 → right stick | Controller menu: ↑↓ choose · → run · ← close (next/previous step, gem card, rewards, hide — Right-click → Controller controls) |
 
-Hover the panel to get `◀ ▶ 🏆 💎 🛡 ⚙` icons in the top-right corner (🛡 gear check). Right-click opens the full menu.
+The top-right corner always shows the current state: `🔒` click-through or `🖱` interactive. While interactive, a row of buttons sits at the top of the panel (previous / next step, rewards, gems, gear check, menu). Right-click opens the full menu.
 If a key clashes with another program, another key is used automatically — see [Manual 13. Hotkeys and menu](docs/MANUAL.en.md#13-hotkeys-and-menu) for the full list.
 See the **[user manual](docs/MANUAL.en.md)** for everything else.
 
@@ -107,8 +107,8 @@ See the **[user manual](docs/MANUAL.en.md)** for everything else.
 |---|---|
 | Reads game memory | Reads only the **log file** the game writes itself (`Client.txt` / `KakaoClient.txt`) |
 | Sends input to the game (automation) | Only **shows** things — you press every key yourself |
-| Modifies game files or the process | Writes nothing to the game install folder (only when you add a downloaded build zip, `.build` files go into the Build Planner under Documents) |
-| Sends game data anywhere | Everything stays on your PC (`%APPDATA%\poe2-saegida`). Network use is limited to the **update check** (asks GitHub for the latest version; can be turned off) and **price checks you trigger** (trade search and exchange, poe.ninja prices — only item modifiers are sent, no account or login) |
+| Modifies game files or the process | Writes nothing to the game install folder (only when you add a downloaded build zip or a Maxroll link, `.build` files go into the Build Planner under Documents) |
+| Sends game data anywhere | Everything stays on your PC (`%APPDATA%\poe2-saegida`). Network use is limited to the **update check** (asks GitHub for the latest version; can be turned off), the one **Maxroll build link** you paste, and **price checks you trigger** (trade search and exchange, poe.ninja prices — only item modifiers are sent, no account or login) |
 
 The clipboard is read only for item text you copy **while the game window is in front**.
 
@@ -116,8 +116,9 @@ A personal tool, not affiliated with Grinding Gear Games or Kakao Games.
 
 ### English client status
 
-Since 0.2.2 the whole campaign (acts 1–4 and interludes 1–3) has been played through on the English client, so
-boss names, boss-soon / fight / phase / kill lines and progress markers come from real English logs, as they do for
+The 0.x campaign (acts 1–4 and interludes 1–3) was played through on the English client. The 1.0 campaign (acts 1–6)
+was played through on the Korean client; its English lines come from the game data and are not yet confirmed in play.
+For acts 1–4, boss names, boss-soon / fight / phase / kill lines and progress markers come from real English logs, as they do for
 Korean. If you notice a reward that never ticks or a boss that never shows, please open an issue with the log lines.
 
 ## Support

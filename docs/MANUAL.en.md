@@ -45,9 +45,9 @@
 | 💎 | Next gem for your level (if a build is linked) |
 | Below | The next step and the areas after it |
 | 🛡 | Gear registration progress (`🛡 Gear registered 7/9 · left: Gloves`) or low resistances (`🛡 Low res Fire 51`) — only for characters with registered gear |
-| 🏆 | Permanent rewards n/15 · quest passives n/24 · number of rewards left in this act (names under 🏆 / `Ctrl+Alt+R`) |
+| 🏆 | Permanent rewards n/15 · quest passives n/20 (as of 1.0) · number of rewards left in this act (names under 🏆 / `Ctrl+Alt+R`) |
 
-Hover the panel for the top-right icons: `◀ ▶` step, `🏆` rewards & splits, `💎` gem card, `⚙` full menu.
+The top-right corner always shows `🔒` click-through or `🖱` interactive (`Ctrl+Alt+T` toggles). While interactive, a button row at the top has `◀ ▶` step, `🏆` rewards & splits, `💎` gem card, `🛡` gear check and `⚙` full menu.
 
 ## 3. Auto-advancing guide
 
@@ -153,6 +153,8 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 
 - Reads the in-game **Build Planner** (`Documents\My Games\Path of Exile 2\BuildPlanner\*.build`). Link a build to your character in game and it follows automatically, or pick one with Right-click → **Build (gem guide)**.
 - If the build is split into act files (`Name 01. Act 1-2`, `Name 02. Act 3` …), the file for your current act is used.
+- **🔗 Add a build from a Maxroll link**: Right-click → Build (gem guide), then paste a planner link. Gems and passives go into the Build Planner per profile level (`Name 01. Lv 1-35` …). Only the link you paste is fetched.
+- **🎓 Ascendancy plan**: the 💎 card shows how many of the build's planned ascendancy nodes you have and which are left. Builds added from Maxroll also show the next node (▶); other builds carry no order, so only the remaining list is shown. Taken nodes come from the game log.
 - **Add downloaded build zips**: when a zip from a build site's **Download Build File** (Mobalytics etc.) lands in your Downloads folder, a `📦 Downloaded build` card appears. Click `📦 Add to Build Planner`, or Right-click → Build (gem guide) → **📦 Add a downloaded build zip…** and pick the file.
   - Give the build a name and its stages are ordered acts → interludes → endgame and numbered (`Name 01. Act 1`, `… 06. Early Endgame`), so they group in order in the game's Build Planner list too.
   - If the name already exists, choose **Add after it** (a levelling zip + an endgame zip as one build) or **Replace**. Replaced files are not deleted but moved to a `BuildPlanner 새기다 백업` folder.
