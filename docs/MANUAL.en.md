@@ -101,6 +101,7 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 ![Item compare](images/item_compare_en.png)
 
 - Hover a piece of gear in game and press `Ctrl+C` → compared with what you wear in that slot: `▲ better / ▼ worse / ≈ similar` plus the differences.
+- **🧩 Build wants**: the compare card shows which of the mods your build recommends for that slot the item has (`✓`) or lacks (`✗`). It checks only that a mod is present, not its value. `+N more` are mods it cannot check or incidental ones such as attributes and mana. It needs a build file that includes gear, or a build added from a Maxroll link (re-add Maxroll builds registered in 0.2.4 or earlier).
 - **Saving what you wear**: `Ctrl+C` twice quickly on the equipped item (or `Ctrl+Alt+E`). The first item you copy outside town is saved automatically.
 - **Rings** have two slots: a saved ring goes to the weaker slot; double-copy again to move it to the other one. Comparisons are shown against both rings.
 - **Weapons, shields and foci** share two slots: **main hand / off hand**.

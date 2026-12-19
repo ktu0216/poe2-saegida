@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from . import recommend
+
 # 구간 접두어: "Act 1 & 2 (Pre-Ascend) - ", "Act 4 to Endgame - ", "Interludes - ", "LvL 1~42 - " ...
 _STAGE = re.compile(
     r"^(?P<stage>Act \d+(?: ?& ?\d+)?(?: to Endgame)?(?: \([^)]*\))?|Interludes?|"
@@ -65,6 +67,7 @@ class BuildFile:
     label: str = ""  # 화면 표시용 묶음 이름 (잘리지 않은 뒷부분)
     version: str = ""  # 빌드가 맞춘 게임 버전 ("0.5.5"): 원래 이름의 [0.5.5] 또는 등록 때 적어 둔 것
     asc_nodes: list[str] = field(default_factory=list)  # 계획의 전직 노드 ID (파일 순서 — 찍는 순서라는 보장은 없다, asc_order)
+    gear: list = field(default_factory=list)  # 🧩 부위별 추천 장비 [recommend.Rec]
 
     @property
     def acts(self) -> set[str]:
@@ -116,14 +119,14 @@ def load_build(path: Path) -> Optional[BuildFile]:
         fam = n["family"].strip()
         gems = _gems(d)
         return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), _numbered_stage(n["stage"]), fam, gems, fam,
-                         asc_nodes=_asc_nodes(d))
+                         asc_nodes=_asc_nodes(d), gear=recommend.from_build(d))
     m = _STAGE.match(name)
     stage, rest = (m["stage"], m["rest"]) if m else ("", name)
     gems = _gems(d)
     rest = rest.replace("�", "").strip()  # 게임이 잘라 저장한 파일 이름의 깨진 글자
     name = name.replace("�", "").strip()
     return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest,
-                     asc_nodes=_asc_nodes(d))
+                     asc_nodes=_asc_nodes(d), gear=recommend.from_build(d))
 
 
 def _asc_nodes(d: dict) -> list[str]:
@@ -233,6 +236,7 @@ class ImportItem:
     key: tuple = ()  # 정렬 순서
     name: str = ""  # 새 이름 ("낙뢰 몽크 04. 액트 4")
     attributes: dict = field(default_factory=dict)  # 능력치 노드 선택 수 (Maxroll 만, .build 에는 칸이 없어 묶음 정보에)
+    gear: list = field(default_factory=list)  # 추천 장비 (Maxroll 만, recommend.from_maxroll)
 
 
 @dataclass
@@ -447,11 +451,9 @@ def apply_import(plan: ImportPlan, folder: Path, now: str, append: bool = False)
                                            ("author", plan.items[0].data.get("author", "") if plan.items else ""),
                                            ("link", plan.items[0].data.get("link", "") if plan.items else ""),
                                            ("imported", now)) if v}
-    attrs = {it.name: it.attributes for it in plan.items if it.attributes}
-    if attrs:
-        meta[plan.family]["attributes"] = (meta[plan.family].get("attributes", {}) if append else {}) | attrs
-    else:
-        meta[plan.family].pop("attributes", None) if not append else None
+    for key in ("attributes", "gear"):
+        if new := {it.name: getattr(it, key) for it in plan.items if getattr(it, key)}:
+            meta[plan.family][key] = (meta[plan.family].get(key, {}) if append else {}) | new
     save_meta(folder, meta)
     return written, moved
 
@@ -785,14 +787,15 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
             if gems:
                 skills.append({"id": gems[0], "support_skills": [{"id": g} for g in gems[1:]]})
         if skills:
-            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills, maxroll_attributes(p)))
+            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills, maxroll_attributes(p),
+                           recommend.from_maxroll(p, data.get("items") or {})))
     stages.sort(key=lambda s: s[0])
     # 같은 레벨 프로필이 둘이면 뒤엣것(다듬은 판)만
     stages = [st for i, st in enumerate(stages) if i == len(stages) - 1 or stages[i + 1][0] != st[0]]
     items = []
     # 프로필 레벨 = 그 레벨에서 갖춘 모습 → 그 레벨부터 다음 프로필 전까지 (첫 구간은 1부터).
     # 반대로 잡으면 아직 못 쓰는 젬을 미리 안내하게 된다.
-    for i, (lv, passives, skills, attrs) in enumerate(stages):
+    for i, (lv, passives, skills, attrs, gear) in enumerate(stages):
         lo = 1 if i == 0 else lv
         last = i == len(stages) - 1
         hi = 100 if last else max(stages[i + 1][0] - 1, lo)
@@ -800,7 +803,7 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
         d = {"name": f"{variant} - {doc.get('name', '')}", "ascendancy": asc, "skills": skills, "passives": passives,
              "author": author, "link": link}
         key, label = stage_label(variant)
-        items.append(ImportItem(d, variant, label, (key, i), attributes=attrs))
+        items.append(ImportItem(d, variant, label, (key, i), attributes=attrs, gear=gear))
     title = str(doc.get("name", "")).strip()
     return ImportPlan(title, version_of(title), items)
 

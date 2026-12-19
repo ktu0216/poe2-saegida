@@ -47,7 +47,7 @@ CATEGORY = {
     "석궁": "weapon.crossbow", "마법봉": "weapon.wand", "셉터": "weapon.sceptre", "지팡이": "weapon.staff",
     "덫": "weapon.trap",  # 1.0 (카카오 거래소 분류로 확인)
     "투구": "armour.helmet", "갑옷": "armour.chest", "장갑": "armour.gloves", "장화": "armour.boots", "신발": "armour.boots",
-    "화살통": "armour.quiver", "방패": "armour.shield", "집중구": "armour.focus", "버클러": "armour.buckler",
+    "화살통": "armour.quiver", "방패": "armour.shield", "거대 방패": "armour.shield", "집중구": "armour.focus", "버클러": "armour.buckler",
     "목걸이": "accessory.amulet", "허리띠": "accessory.belt", "반지": "accessory.ring",
     "주얼": "jewel", "호신부": "flask.charm", "생명력 플라스크": "flask.life", "마나 플라스크": "flask.mana",
     "스킬 젬": "gem.activegem", "보조 젬": "gem.supportgem", "메타 젬": "gem.metagem",
@@ -58,7 +58,7 @@ CATEGORY = {
     "Two Hand Maces": "weapon.twomace", "Quarterstaves": "weapon.warstaff", "Talismans": "weapon.talisman",
     "Bows": "weapon.bow", "Crossbows": "weapon.crossbow", "Wands": "weapon.wand", "Sceptres": "weapon.sceptre",
     "Staves": "weapon.staff", "Traps": "weapon.trap", "Helmets": "armour.helmet", "Body Armours": "armour.chest", "Gloves": "armour.gloves",
-    "Boots": "armour.boots", "Quivers": "armour.quiver", "Shields": "armour.shield", "Foci": "armour.focus",
+    "Boots": "armour.boots", "Quivers": "armour.quiver", "Shields": "armour.shield", "Tower Shields": "armour.shield", "Foci": "armour.focus",
     "Bucklers": "armour.buckler", "Amulets": "accessory.amulet", "Belts": "accessory.belt", "Rings": "accessory.ring",
     "Jewels": "jewel", "Charms": "flask.charm", "Life Flasks": "flask.life", "Mana Flasks": "flask.mana",
     "Skill Gems": "gem.activegem", "Support Gems": "gem.supportgem", "Meta Gems": "gem.metagem",

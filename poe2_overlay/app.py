@@ -18,7 +18,7 @@ from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import __version__, config, endgame, export, gearcheck, i18n, pricecard, progress_code, updater
+from . import __version__, config, endgame, export, gearcheck, i18n, pricecard, progress_code, recommend, updater
 from .i18n import t
 from .guide import Guide, interludes_removed, is_interlude, is_town
 from .logparse import parse_line
@@ -165,6 +165,7 @@ class Controller:
                 break
         self.show_gem_card = False
         self._passive_names: Optional[dict] = None  # 전직 노드 이름 (처음 쓸 때 읽는다)
+        self._weapon_bases: Optional[dict] = None  # 무기 베이스 이름 → 종류 (처음 쓸 때 읽는다)
         self._asc_seen: dict[str, tuple] = {}  # 캐릭터 → (찍은 전직 노드 수, 시련 지역) — 바뀌면 다음 전직 알림
         # 게임에서 아이템에 Ctrl+C → 클립보드 감시로 장착 아이템과 비교
         self.item_msg = ""
@@ -840,6 +841,21 @@ class Controller:
         self.refresh()
 
     @timed("on_clipboard")
+    def _rec_line(self, item: Item, text: str, c) -> str:
+        """🧩 지금 빌드 구간의 부위별 추천과 맞춰 본 한 줄 (앞에 <br>). 추천이 없으면 ""."""
+        snap = self.tracker.snapshot()
+        gp = self.gem_plan(c, snap.step.act if snap.step else "")
+        if gp is None:
+            return ""
+        meta = load_meta(gp.build.path.parent).get(self.build_family(c), {}).get("gear", {})
+        recs = gp.build.gear or recommend.from_meta(meta.get(gp.build.name) or meta.get("*") or [])
+        if not recs:
+            return ""
+        if self._weapon_bases is None:
+            self._weapon_bases = recommend.load_bases(config.resource_dir() / "guides" / "weapon_bases.json")
+        line = recommend.line_html(recs, item, text, c.level, self._weapon_bases, self.lang)
+        return f"<br>{line}" if line else ""
+
     def on_clipboard(self) -> None:
         # 게임 창에서 복사했을 때만 읽는다. 다른 프로그램의 복사까지 읽으면 그 프로그램이 클립보드 응답을
         # 늦게 줄 때 오버레이가 같이 멈춘다(응답 없음으로 닫힘, 2026-09-30·10-01).
@@ -879,12 +895,13 @@ class Controller:
                             key=lambda k: defense_score(parse_item(c.gear[k]), build_profile(c.gear), self._weapon(c)))
             notes, check = [], keys
         label = lambda k: t(slot_label(k, keys))
+        rec_html = self._rec_line(item, text, c)
         note_html = "".join(f'<br><span style="color:#e0b862">⚠ {t(n, **kw)}</span>' for n, kw in notes)
         hint = f'<br><span style="color:#9a9284">' + t("기준 없음 · 장착 중이면 Ctrl+C 한 번 더 → 등록") + '</span>'
         if any(c.gear.get(k) == text for k in check):
             k = next(k for k in check if c.gear.get(k) == text)
             title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
-            self._show_item(t("📌 장착 중 ({slot}) · {title}", slot=label(k), title=title), "#9a9284")
+            self._show_item(t("📌 장착 중 ({slot}) · {title}", slot=label(k), title=title) + rec_html, "#9a9284")
             return
         prev_text = self.prev_copied.get(item.slot)
         self.prev_copied[item.slot] = text
@@ -894,10 +911,10 @@ class Controller:
                 color = {1: "#8fd18b", -1: "#ff8a65"}.get(verdict, "#ece6da")
                 mark = t({1: "▲ 더 좋음", -1: "▼ 더 나쁨"}.get(verdict, "≈ 비슷"))
                 body = f'{mark} · {_slot_title(item, title)} {t("(직전 복사 대비)")}' + ("<br>" + " · ".join(diffs) if diffs else "")
-                self._show_item(body + note_html + hint, color)
+                self._show_item(body + rec_html + note_html + hint, color)
                 return
             title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
-            self._show_item(f'{_slot_title(item, title)}' + note_html + hint, "#ece6da")
+            self._show_item(f'{_slot_title(item, title)}' + rec_html + note_html + hint, "#ece6da")
             return
         key = equip_key(item, c.gear)
         if not is_town(c.zone) and key not in c.gear and not notes and (not filled or not item.hand):
@@ -905,11 +922,11 @@ class Controller:
             c.gear[key] = text
             self.dirty = True
             title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
-            self._show_item(t("📌 {slot} 장착 기준 저장 · {title}", slot=label(key), title=title), "#8fd18b")
+            self._show_item(t("📌 {slot} 장착 기준 저장 · {title}", slot=label(key), title=title) + rec_html, "#8fd18b")
             return
         if not filled:  # 비교할 기준이 없음 (예: 방패만 등록된 채 무기 복사)
             title, _, _ = compare(item, None, build_profile(c.gear), self._weapon(c))
-            self._show_item(f'{_slot_title(item, title)}' + note_html + hint, "#ece6da")
+            self._show_item(f'{_slot_title(item, title)}' + rec_html + note_html + hint, "#ece6da")
             return
         # 비교 대상: 칸이 여러 개면 가장 약한 쪽 (바꾼다면 그걸 뺀다)
         target = filled[0]
@@ -928,7 +945,7 @@ class Controller:
                     + (" " + t("({slot} 대비)", slot=label(target)) if len(keys) > 1 or item.hand else ""))
             if diffs:
                 body += "<br>" + " · ".join(diffs)
-        body += note_html
+        body += rec_html + note_html
         body += f'<br><span style="color:#9a9284">' + t("장착했으면 Ctrl+C 한 번 더 → 기준 갱신") + '</span>'
         self._show_item(body, color)
 

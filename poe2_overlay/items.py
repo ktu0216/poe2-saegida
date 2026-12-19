@@ -77,7 +77,7 @@ ONE_HAND = {"클로", "단검", "마법봉", "한손 검", "한손 도끼", "한
 TWO_HAND = {"활", "지팡이", "양손 검", "양손 도끼", "양손 철퇴", "육척봉", "쇠뇌", "덫", "부적",
             "Bows", "Staves", "Two Hand Swords", "Two Hand Axes", "Two Hand Maces", "Quarterstaves", "Crossbows",
             "Traps", "Talismans"}
-OFF_HAND = {"화살통", "방패", "버클러", "집중구", "Quivers", "Shields", "Bucklers", "Foci"}
+OFF_HAND = {"화살통", "방패", "거대 방패", "버클러", "집중구", "Quivers", "Shields", "Tower Shields", "Bucklers", "Foci"}
 MAIN, OFF = "주 손", "보조 손"  # 손 칸 (저장 키)
 # 방어구·장신구 부위: 게임 언어와 상관없는 저장 키 (예전에는 종류 이름 그대로라 언어를 바꾸면 기준이 사라졌다)
 _SLOT = {"갑옷": "갑옷", "Body Armours": "갑옷", "투구": "투구", "Helmets": "투구", "장갑": "장갑", "Gloves": "장갑",
@@ -122,7 +122,7 @@ class Item:
             return "one"
         if c in TWO_HAND:
             return "two"
-        if c in OFF_HAND:
+        if c in OFF_HAND or c.endswith(("방패", "Shields")):  # 1.0 은 방패가 종류별로 나뉜다 ("거대 방패")
             return "off"
         return "two" if self.is_weapon else ""  # 모르는 공격 무기: 양손으로 본다
 
@@ -357,6 +357,9 @@ def normalize_gear(gear: dict[str, str]) -> dict[str, str]:
             out[MAIN] = texts[id(main)]
         if len(offs) == 1 and not (main is not None and main.hand == "two"):
             out[OFF] = texts[id(offs[0])]
+    elif OFF not in out and len(hands) == 1 and hands[0].hand == "off":
+        # 손 칸으로 저장하던 때에 종류를 몰라 따로 저장된 보조 손 ("거대 방패", 0.2.4 까지)
+        out[OFF] = texts[id(hands[0])]
     return out
 
 
