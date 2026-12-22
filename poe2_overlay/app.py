@@ -1143,7 +1143,7 @@ class Controller:
         elif href.startswith("f:"):
             i = int(href[2:])
             if 0 <= i < len(q.filters):
-                if q.filters[i].kind == "opt":
+                if q.filters[i].kind in ("opt", "rarity"):
                     q.filters[i].cycle()
                 else:
                     q.filters[i].enabled = not q.filters[i].enabled

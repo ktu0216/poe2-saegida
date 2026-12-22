@@ -124,15 +124,16 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 - The card, top to bottom:
   - Header: `💰 Price · league · mode` (e.g. `Forbidden Rites · Hardcore`). SSF has no trade site, so SSF characters see the matching trade league, marked `(trade league prices)`. Top right: **↺** reset filters (only after a change), **↗** open on the trade site, **✕** close.
   - Item name → **lowest · middle price** (large, real currency plus `≈ ex`) → a bait warning (lowest under 1/4 of the middle) → `N listed · cheapest 10: a~b ex`.
-  - Below the line, the filters; at the bottom one line with `Instant buyout only · Last week · Corrupted`.
+  - Below the line, the filters; at the bottom one line with `Instant buyout only · Last week · Rarity · Corrupted`.
 - **Click filters on the card to toggle them (☑/☐) and use the mouse wheel to change values** (movement speed by 5, everything else by 1 — 0.1 below 1; changed values in yellow, top-right **↺** resets). Two-value modifiers like `Adds 1 to 18` are compared by their average (9.5) on the trade site. After changing several, **🔍 Search again with these filters** searches once. Filters are never widened automatically.
-  - Rare / magic gear: total life, resistances, movement speed and attributes (yours or better), skill levels and speed, DPS for weapons, and while levelling only what you can wear now.
+  - Rare / magic gear: total life, resistances, movement speed and attributes (yours or better), skill levels and speed, the defences shown on armour pieces (armour, evasion, energy shield; the wheel moves by 10), DPS for weapons, and while levelling only what you can wear now.
   - Normal / magic gear: the base type (plus item level for normal) — crafting bases.
   - Uniques: by name; rolls are off, and when turned on they ask for your roll or better.
   - Gems: name + level + quality. Waystones and tablets: tier + modifiers.
   - Currency, runes, soul cores and the like: exchange offers and 1 each ≈ ex.
   - `Instant buyout only` (off: direct trade too), `Last week` (off: any time).
   - Wear level (on while levelling), item level and sockets (off; turn on and use the wheel), corrupted (click: any → no → only; corrupted items start at only).
+  - Rarity (non-unique gear; click: any non-unique → normal only → magic only → rare only). Magic items start at magic only, everything else at any non-unique.
 - Exalted equivalents come from poe.ninja (every 30 minutes), or the exchange median when missing.
 - The trade site's rate limits are respected: if a wait would be needed, nothing is sent and "try again in N s" is shown. The same search is not sent again for 5 minutes.
 - The card closes with **✕**, when you copy another item, or after a minute. Right-click menu → **💰 Show the last price check again**.

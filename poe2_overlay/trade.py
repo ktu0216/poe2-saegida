@@ -66,6 +66,8 @@ CATEGORY = {
 }
 RARITY = {"일반": "normal", "마법": "magic", "희귀": "rare", "고유": "unique",
           "Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
+# 장비 시세의 희귀도 조건 (누를 때마다 다음 값). 마법 아이템은 '마법만'으로 시작한다 (2026-12-22 사용자 요청)
+RARITY_CYCLE = ("nonunique", "normal", "magic", "rare")
 # 옵션 줄 꼬리표 → 거래소 stat 묶음
 TAGS = {"implicit": "implicit", "rune": "rune", "enchant": "enchant", "desecrated": "desecrated",
         "fractured": "fractured", "crafted": "crafted"}
@@ -233,7 +235,11 @@ class Filter:
         return self.value != self.orig or self.enabled != self.orig_enabled or self.text != self.orig_text
 
     def cycle(self) -> None:
-        """opt 필터: 상관없음 → 아님 → 만 → 상관없음."""
+        """opt 필터: 상관없음 → 아님 → 만 → 상관없음. 희귀도: 고유 아님 → 일반 → 마법 → 희귀 → 고유 아님."""
+        if self.kind == "rarity":
+            self.text = RARITY_CYCLE[(RARITY_CYCLE.index(self.text) + 1) % len(RARITY_CYCLE)] \
+                if self.text in RARITY_CYCLE else RARITY_CYCLE[0]
+            return
         self.text = {"": "false", "false": "true", "true": ""}[self.text]
 
     def reset(self) -> None:
@@ -285,13 +291,14 @@ class Query:
         if self.category:
             type_f["category"] = {"option": self.category}
         if self.rarity:
-            type_f["rarity"] = {"option": "unique" if self.rarity == "unique" else "nonunique"}
+            pick = next((f.text for f in self.filters if f.kind == "rarity" and f.text), "")
+            type_f["rarity"] = {"option": "unique" if self.rarity == "unique" else (pick or "nonunique")}
         trade = {"collapse": {"option": "true"}}
         if self.indexed:
             trade["indexed"] = {"option": self.indexed}
         f["trade_filters"] = {"filters": trade}
         for flt in self.filters:
-            if not flt.enabled:
+            if not flt.enabled or flt.kind == "rarity":  # 희귀도는 위 type_filters 에
                 continue
             val = {k: v for k, v in (("min", flt.min), ("max", flt.max)) if v is not None}
             if flt.kind == "stat":
@@ -422,6 +429,10 @@ def build_query(text: str, data: TradeData, char_level: int = 0, profile: str = 
             q.filters.append(Filter("dps", "DPS", "equip", min=_floor(dps), enabled=dps_on, step=step))
         else:
             q.filters.append(Filter("pdps", "물리 DPS", "equip", min=_floor(dps), enabled=dps_on, step=step))
+    if kind == "armour" and not unique:  # 방어구: 표시된 방어도·회피·에너지 보호막 (무기의 DPS 처럼, 2026-12-22 사용자 요청)
+        for key, label, v in (("ar", "방어도", item.armour), ("ev", "회피", item.evasion), ("es", "에너지 보호막", item.energy_shield)):
+            if v > 0:
+                q.filters.append(Filter(key, label, "equip", min=float(v), enabled=rarity != "normal", step=10))
     # (stat, 이름, 값, 단위, 휠 한 칸): 이동 속도는 옵션 등급이 5% 단위, 나머지 합계는 1
     pseudo = (("pseudo.pseudo_total_life", "생명력 합", item.life, "", 1),
               ("pseudo.pseudo_total_resistance", "저항 합", item.res_total, "%", 1),
@@ -443,6 +454,8 @@ def build_query(text: str, data: TradeData, char_level: int = 0, profile: str = 
     sockets = _sockets(lines)
     if sockets or (q.category.startswith(("weapon", "armour")) and q.category != "armour.quiver"):
         q.filters.append(Filter("rune_sockets", "홈 개수", "equip", min=float(sockets), enabled=False, step=1))
+    if rarity and not unique:  # 희귀도: 마법은 마법끼리, 나머지는 예전처럼 '고유 아님'에서 시작
+        q.filters.append(Filter("rarity", "희귀도", "rarity", text="magic" if rarity == "magic" else "nonunique"))
     corrupted = any(ln in ("타락", "Corrupted") for ln in lines)
     q.filters.append(Filter("corrupted", "타락", "opt", text="true" if corrupted else "", enabled=True))
     return q

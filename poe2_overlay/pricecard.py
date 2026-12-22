@@ -16,6 +16,8 @@ _NUM_RE = re.compile(r"\d+(?:\.\d+)?")  # 옵션 문구 안의 숫자 자리
 DIM, ACCENT, TEXT, OFF = "#9a9284", "#e8b04a", "#ece6da", "#6f685c"
 MODE_COLOR = {"하드코어": "#ff6b5b", "HC SSF": "#ff6b5b", "SSF": "#7fb8ff"}
 
+RARITY_LABEL = {"nonunique": "고유 아님", "normal": "일반만", "magic": "마법만", "rare": "희귀만"}
+
 
 def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: bool, lang: str,
          busy: bool = False, dirty: bool = False, url: str = ""):
@@ -49,6 +51,12 @@ def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: boo
     # 조건 줄: 숫자는 굵게(휠로 바꾼 값은 노란색), "이상/이하" 는 뒤에 한 번
     chips, opts = [], []
     for i, f in enumerate(q.filters):
+        if f.kind == "rarity":  # 희귀도: 아래 옵션 줄로, 누를 때마다 다음 값
+            state = t(RARITY_LABEL.get(f.text, "고유 아님"))
+            if f.text != f.orig_text:
+                state = f'<span style="color:{ACCENT}">{state}</span>'
+            opts.append(f'<a href="f:{i}" style="color:{TEXT};text-decoration:none">⇄ {t("희귀도")}: {state}</a>')
+            continue
         if f.kind == "opt":  # 타락: 아래 옵션 줄로
             state = {"": t("상관없음"), "false": t("타락 아님"), "true": t("타락만")}[f.text]
             if f.text != f.orig_text:

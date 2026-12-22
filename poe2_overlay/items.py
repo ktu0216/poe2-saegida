@@ -29,7 +29,7 @@ _ELEM_KIND = {"fire": "화염", "cold": "냉기", "lightning": "번개"}
 # 영어 클라이언트 → 내부 키(한국어)
 _EN_KIND = {"Physical": "물리", "Fire": "화염", "Cold": "냉기", "Lightning": "번개", "Chaos": "혼돈", "카오스": "혼돈",
             "all Elemental": "모든 원소", "Elemental": "모든 원소"}
-_NUM = re.compile(r"^([^:{]+): ([\d.]+)")
+_NUM = re.compile(r"^([^:{]+): (\d{1,3}(?:,\d{3})+(?![\d.])|[\d.]+)")  # 1,204 처럼 천 단위 쉼표도
 # "모든 소환수 스킬 레벨 +1", "+1 to Level of all Minion Skills" (셉터·투구·목걸이 등)
 _SKILL_LV = re.compile(r"모든 (.+?) 스킬 레벨 \+(\d+)|\+(\d+) to Level of all (.+?) Skills")
 # 저항은 음수도 있다 (벤토의 도박 "화염 저항 -1%")
@@ -202,7 +202,7 @@ def parse_item(text: str) -> Optional[Item]:
                 item.damage[_ELEM_KIND[kind]] = (int(lo), int(hi))
             continue
         if m := _NUM.match(ln):
-            key, val = m[1].strip(), float(m[2])
+            key, val = m[1].strip(), float(m[2].replace(",", ""))
             if key in ("치명타 명중 확률", "Critical Hit Chance"):
                 item.crit = val
             elif key in ("초당 공격 횟수", "Attacks per Second"):

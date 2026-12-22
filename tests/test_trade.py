@@ -41,13 +41,13 @@ SLIVERTONGUE = """아이템 종류: 활
 
 
 def on(q: Query) -> dict:
-    return {f.key: (f.min, f.max) for f in q.filters if f.enabled and f.kind != "opt"}
+    return {f.key: (f.min, f.max) for f in q.filters if f.enabled and f.kind not in ("opt", "rarity")}
 
 
 def test_boots_search_uses_pseudo_totals_and_level():
     q = build_query(BOOTS_EQUIPPED_KO, DATA, char_level=45)
     assert q.category == "armour.boots" and q.rarity == "rare" and q.base == "도마뱀비늘 장화"
-    assert on(q) == {"pseudo.pseudo_increased_movement_speed": (20.0, None),  # 끼고 있는 수치 그대로
+    assert on(q) == {"ev": (118.0, None), "pseudo.pseudo_increased_movement_speed": (20.0, None),  # 끼고 있는 수치 그대로
                      "pseudo.pseudo_total_attributes": (19.0, None), "lvl": (None, 45.0)}
     body = q.body()["query"]
     assert "name" not in body and "type" not in body  # 희귀는 이름이 아니라 카테고리·옵션으로
@@ -76,7 +76,7 @@ def test_normal_base_uses_item_level_not_dps():
 
 def test_toggling_filters_changes_body():
     q = build_query(BOOTS_EQUIPPED_KO, DATA, char_level=45)
-    q.filters[0].enabled = False  # 이동 속도 끄기
+    next(f for f in q.filters if f.key == "pseudo.pseudo_increased_movement_speed").enabled = False  # 이동 속도 끄기
     q.status, q.indexed = "available", ""
     body = q.body()["query"]
     ids = [f["id"] for f in body["stats"][0]["filters"]]
@@ -309,3 +309,42 @@ def test_current_league_when_game_config_is_blank():
     assert current_league(leagues) == "Conquerors of Wraeclast"
     assert league_for_mode(current_league(leagues), "하드코어") == "HC Conquerors of Wraeclast"
     assert current_league({"Standard": "", "Hardcore": ""}) == ""
+
+
+def test_rarity_filter_cycles_and_starts_magic_for_magic_items():
+    """희귀도: 마법 아이템은 '마법만'으로 시작, 누를 때마다 고유 아님 → 일반 → 마법 → 희귀 (2026-12-22)."""
+    def rarity(q):
+        return q.body()["query"]["filters"]["type_filters"]["filters"]["rarity"]["option"]
+
+    q = build_query(CROSSBOW, DATA)
+    f = next(f for f in q.filters if f.kind == "rarity")
+    assert rarity(q) == "magic" and not f.changed
+    seen = []
+    for _ in range(4):
+        f.cycle()
+        seen.append(rarity(q))
+    assert seen == ["rare", "nonunique", "normal", "magic"]
+    f.cycle()
+    f.reset()
+    assert rarity(q) == "magic"
+    rare = build_query(BOOTS_EQUIPPED_KO, DATA, char_level=45)  # 희귀는 예전 그대로 '고유 아님'에서 시작
+    assert rarity(rare) == "nonunique"
+    assert not any(f.kind == "rarity" for f in build_query(SLIVERTONGUE, DATA).filters)  # 고유는 이름으로 찾으므로 없음
+
+
+def test_armour_defences_are_filters_like_weapon_dps():
+    """방어구: 표시된 방어도·회피·에너지 보호막 이상 (희귀·마법은 켬, 일반 베이스는 끔, 고유는 없음). 휠 한 칸 10."""
+    gloves = ("아이템 종류: 장갑\n아이템 희귀도: 희귀\n공포 손\n주조한 미트\n--------\n품질: +20% (augmented)\n"
+              "방어도: 1,204 (augmented)\n에너지 보호막: 85 (augmented)\n--------\n아이템 레벨: 70\n--------\n"
+              "최대 생명력 +60\n")
+    q = build_query(gloves, DATA)
+    assert on(q)["ar"] == (1204.0, None) and on(q)["es"] == (85.0, None) and "ev" not in on(q)
+    eq = q.body()["query"]["filters"]["equipment_filters"]["filters"]
+    assert eq["ar"] == {"min": 1204.0} and eq["es"] == {"min": 85.0}
+    ar = next(f for f in q.filters if f.key == "ar")
+    ar.nudge(-1)
+    assert ar.min == 1194.0
+    white = gloves.replace("희귀도: 희귀\n공포 손\n", "희귀도: 일반\n")
+    assert "ar" not in on(build_query(white, DATA))  # 제작 베이스: 꺼 둠
+    assert not any(f.key in ("ar", "ev", "es") for f in build_query(white.replace("일반", "고유"), DATA).filters)
+    assert not any(f.key in ("ar", "ev", "es") for f in build_query(RING, DATA).filters)  # 장신구는 아님
