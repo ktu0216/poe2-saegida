@@ -126,7 +126,7 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
   - Item name → **lowest · middle price** (large, real currency plus `≈ ex`) → a bait warning (lowest under 1/4 of the middle) → `N listed · cheapest 10: a~b ex`.
   - Below the line, the filters; at the bottom one line with `Instant buyout only · Last week · Rarity · Corrupted`.
 - **Click filters on the card to toggle them (☑/☐) and use the mouse wheel to change values** (movement speed by 5, everything else by 1 — 0.1 below 1; changed values in yellow, top-right **↺** resets). Two-value modifiers like `Adds 1 to 18` are compared by their average (9.5) on the trade site. After changing several, **🔍 Search again with these filters** searches once. Filters are never widened automatically.
-  - Rare / magic gear: total life, resistances, movement speed and attributes (yours or better), skill levels and speed, the defences shown on armour pieces (armour, evasion, energy shield; the wheel moves by 10), DPS for weapons, and while levelling only what you can wear now.
+  - Rare / magic gear: total life, resistances, movement speed and attributes (yours or better), skill levels and speed, armour, evasion and energy shield on armour pieces (at 20% quality, as the trade site compares them; the wheel moves by 10), DPS for weapons, and while levelling only what you can wear now.
   - Normal / magic gear: the base type (plus item level for normal) — crafting bases.
   - Uniques: by name; rolls are off, and when turned on they ask for your roll or better.
   - Gems: name + level + quality. Waystones and tablets: tier + modifiers.

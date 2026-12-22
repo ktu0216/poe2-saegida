@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from poe2_overlay.trade import (Filter, Query, RateLimited, RateLimiter, TradeClient, TradeData, bait, build_query, ex_text,
+from poe2_overlay.items import parse_item
+from poe2_overlay.trade import (Filter, q20_defence, Query, RateLimited, RateLimiter, TradeClient, TradeData, bait, build_query, ex_text,
                                 price_text, summary)
 from test_items import BOOTS_EQUIPPED_KO, CROSSBOW, RING
 
@@ -47,7 +48,8 @@ def on(q: Query) -> dict:
 def test_boots_search_uses_pseudo_totals_and_level():
     q = build_query(BOOTS_EQUIPPED_KO, DATA, char_level=45)
     assert q.category == "armour.boots" and q.rarity == "rare" and q.base == "도마뱀비늘 장화"
-    assert on(q) == {"ev": (118.0, None), "pseudo.pseudo_increased_movement_speed": (20.0, None),  # 끼고 있는 수치 그대로
+    assert on(q) == {"ev": (141.0, None),  # 회피 118 · 품질 0% → 품질 20% 기준
+                      "pseudo.pseudo_increased_movement_speed": (20.0, None),  # 끼고 있는 수치 그대로
                      "pseudo.pseudo_total_attributes": (19.0, None), "lvl": (None, 45.0)}
     body = q.body()["query"]
     assert "name" not in body and "type" not in body  # 희귀는 이름이 아니라 카테고리·옵션으로
@@ -348,3 +350,75 @@ def test_armour_defences_are_filters_like_weapon_dps():
     assert "ar" not in on(build_query(white, DATA))  # 제작 베이스: 꺼 둠
     assert not any(f.key in ("ar", "ev", "es") for f in build_query(white.replace("일반", "고유"), DATA).filters)
     assert not any(f.key in ("ar", "ev", "es") for f in build_query(RING, DATA).filters)  # 장신구는 아님
+
+
+TARGE_KO = """아이템 종류: 타지
+아이템 희귀도: 희귀
+지옥 상징
+조각된 타지
+--------
+막기 확률: 28% (augmented)
+방어도: 154 (augmented)
+회피: 140 (augmented)
+--------
+요구 사항: 레벨 56, 24 (augmented) 힘, 24 (augmented) 민첩
+--------
+아이템 레벨: 81
+--------
+스킬 부여: 흘려보내기
+--------
+{ 접두어 속성 부여 "듀얼리스트의" (등급: 4) — 방어도, 회피 }
+방어도 및 회피 73(68-79)% 증가
+{ 접두어 속성 부여 "정정한" (등급: 11) — 생명력 }
+생명력 최대치 +19(10-19)
+{ 접미어 속성 부여 "- 화산" (등급: 3) — 원소, 화염, 저항 }
+화염 저항 +34(31-35)%
+{ 접미어 속성 부여 "- 번개" (등급: 2) — 원소, 번개, 저항 }
+번개 저항 +40(36-40)%
+"""
+
+
+@pytest.mark.parametrize("cls,cat", [("타지", "armour.targe"), ("문양 방패", "armour.crestshield"),
+                                     ("거대 방패", "armour.towershield"), ("Targes", "armour.targe"),
+                                     ("Crest Shields", "armour.crestshield")])
+def test_shield_kinds_since_1_0(cls, cat):
+    """1.0 방패는 거대 방패·타지·문양 방패로 나뉜다 — 타지는 '이 종류는 시세를 찾지 못합니다'였다 (2026-12-22)."""
+    text = TARGE_KO.replace("아이템 종류: 타지", ("아이템 종류: " if "방패" in cls or cls == "타지" else "Item Class: ") + cls)
+    q = build_query(text, DATA)
+    assert not q.unsupported and q.category == cat
+    assert on(q)["ar"] == (171.0, None) and on(q)["ev"] == (156.0, None)  # 품질 0% · 방어도 및 회피 73% 증가 → 품질 20% 기준
+    assert parse_item(text).hand == "off"
+
+
+CHEST_Q6 = """아이템 종류: 갑옷
+아이템 희귀도: 희귀
+혼란스러운 대피소
+정복자 판금 갑옷
+--------
+퀄리티: +6% (augmented)
+방어도: 1193 (augmented)
+--------
+요구 사항: 레벨 67, 78 (augmented) 힘
+--------
+아이템 레벨: 70
+--------
+화염 저항 +18% (rune)
+--------
+방어도 +40(30-41)
+방어도 22(21-26)% 증가
+방어도 +240(222-248)
+방어도 23(15-26)% 증가
+냉기 저항 +17(16-20)%
+"""
+
+
+def test_defences_compare_at_20_quality_like_the_trade_site():
+    """거래소는 방어 수치를 품질 20% 로 바꿔 비교한다: '1193 이상'에 표시 1018~1224 매물이 나왔다 (2026-12-22 카카오).
+    퀄리티 6% · 방어도 증가 45% 갑옷 → 1193 × 165/151 = 1303. 카카오 한국어는 '품질'이 아니라 '퀄리티'."""
+    q = build_query(CHEST_Q6, DATA)
+    ar = next(f for f in q.filters if f.key == "ar")
+    assert ar.min == 1303.0 and ar.label == "방어도 (품질 20%)"
+    assert q20_defence(500, 50, 20) == 500 and q20_defence(100, 0, 0) == 120
+    en = "Item Class: Gloves\nRarity: Rare\nX\nY\n--------\nQuality: +10% (augmented)\nEnergy Shield: 130 (augmented)\n" \
+         "--------\nItem Level: 70\n--------\n30% increased Energy Shield\n+20 to maximum Energy Shield\n"
+    assert next(f for f in build_query(en, DATA).filters if f.key == "es").min == 139.0  # 130 × 150/140

@@ -47,7 +47,7 @@ CATEGORY = {
     "석궁": "weapon.crossbow", "마법봉": "weapon.wand", "셉터": "weapon.sceptre", "지팡이": "weapon.staff",
     "덫": "weapon.trap",  # 1.0 (카카오 거래소 분류로 확인)
     "투구": "armour.helmet", "갑옷": "armour.chest", "장갑": "armour.gloves", "장화": "armour.boots", "신발": "armour.boots",
-    "화살통": "armour.quiver", "방패": "armour.shield", "거대 방패": "armour.shield", "집중구": "armour.focus", "버클러": "armour.buckler",
+    "화살통": "armour.quiver", "방패": "armour.shield", "거대 방패": "armour.towershield", "타지": "armour.targe", "문양 방패": "armour.crestshield", "집중구": "armour.focus", "버클러": "armour.buckler",
     "목걸이": "accessory.amulet", "허리띠": "accessory.belt", "반지": "accessory.ring",
     "주얼": "jewel", "호신부": "flask.charm", "생명력 플라스크": "flask.life", "마나 플라스크": "flask.mana",
     "스킬 젬": "gem.activegem", "보조 젬": "gem.supportgem", "메타 젬": "gem.metagem",
@@ -58,7 +58,8 @@ CATEGORY = {
     "Two Hand Maces": "weapon.twomace", "Quarterstaves": "weapon.warstaff", "Talismans": "weapon.talisman",
     "Bows": "weapon.bow", "Crossbows": "weapon.crossbow", "Wands": "weapon.wand", "Sceptres": "weapon.sceptre",
     "Staves": "weapon.staff", "Traps": "weapon.trap", "Helmets": "armour.helmet", "Body Armours": "armour.chest", "Gloves": "armour.gloves",
-    "Boots": "armour.boots", "Quivers": "armour.quiver", "Shields": "armour.shield", "Tower Shields": "armour.shield", "Foci": "armour.focus",
+    "Boots": "armour.boots", "Quivers": "armour.quiver", "Shields": "armour.shield", "Tower Shields": "armour.towershield", "Targes": "armour.targe",
+    "Crest Shields": "armour.crestshield", "Foci": "armour.focus",
     "Bucklers": "armour.buckler", "Amulets": "accessory.amulet", "Belts": "accessory.belt", "Rings": "accessory.ring",
     "Jewels": "jewel", "Charms": "flask.charm", "Life Flasks": "flask.life", "Mana Flasks": "flask.mana",
     "Skill Gems": "gem.activegem", "Support Gems": "gem.supportgem", "Meta Gems": "gem.metagem",
@@ -87,7 +88,7 @@ _REQ_LEVEL = re.compile(r"(?:레벨|Level)[: ]+(\d+)")
 _PROP = re.compile(r"^([^:]+):\s*\+?(\d+(?:\.\d+)?)")  # "레벨: 20", "품질: +20%", "경로석 등급: 15"
 _ARMOUR_LOCAL = ("방어도", "회피", "에너지 보호막", "막기", "Armour", "Evasion", "Energy Shield", "Block")
 _GEM_LEVEL = ("레벨", "Level")
-_QUALITY = ("품질", "Quality")
+_QUALITY = ("품질", "퀄리티", "Quality")  # 카카오 한국어는 "퀄리티: +6%" (2026-12-22)
 _TIER = ("경로석 등급", "Waystone Tier")
 _ILVL = ("아이템 레벨", "Item Level")
 
@@ -373,6 +374,37 @@ def _prop(props: dict[str, float], keys: tuple[str, ...]) -> Optional[float]:
     return next((props[k] for k in keys if k in props), None)
 
 
+# 방어구 자체의 방어 증가 옵션: "방어도 및 회피 73(68-79)% 증가", "73% increased Armour and Evasion"
+_INC_KO = re.compile(r"^(.+?) (\d+)(?:\([^)]*\))?% 증가$")
+_INC_EN = re.compile(r"^(\d+)(?:\([^)]*\))?% increased (.+)$")
+_DEF_WORD = {"방어도": "방어도", "회피": "회피", "에너지 보호막": "에너지 보호막", "에너지 보호막 최대치": "에너지 보호막",
+             "최대 에너지 보호막": "에너지 보호막", "Armour": "방어도", "Evasion": "회피", "Evasion Rating": "회피",
+             "Energy Shield": "에너지 보호막", "maximum Energy Shield": "에너지 보호막"}
+
+
+def _local_increase(lines: list[str], label: str) -> float:
+    """방어구의 이 방어 종류(방어도·회피·에너지 보호막) 증가 % 합 (품질처럼 더하는 지역 옵션)."""
+    total = 0.0
+    for ln in lines:
+        body = _TAG.sub("", ln.strip())
+        if m := _INC_KO.match(body):
+            words, val = m[1].split(" 및 "), float(m[2])
+        elif m := _INC_EN.match(body):
+            words, val = m[2].split(" and "), float(m[1])
+        else:
+            continue
+        kinds = [_DEF_WORD.get(w.strip()) for w in words]
+        if all(kinds) and label in kinds:
+            total += val
+    return total
+
+
+def q20_defence(value: float, increase: float, quality: float) -> int:
+    """표시된 방어 수치 → 품질 20% 일 때의 값 (품질은 증가 % 에 더해진다). 거래소의 방어도 조건이 이 기준."""
+    if quality == 20:
+        return int(value)
+    return int(value * (100 + increase + 20) / (100 + increase + quality))
+
 def build_query(text: str, data: TradeData, char_level: int = 0, profile: str = "") -> Query:
     """아이템 문구 → 검색 조건. 주요 옵션만 켜고(생명력·저항 합·이동 속도·능력치 합·스킬 레벨·DPS), 나머지는 꺼 둔다."""
     lines = [ln.strip() for ln in text.strip().splitlines()]
@@ -429,10 +461,14 @@ def build_query(text: str, data: TradeData, char_level: int = 0, profile: str = 
             q.filters.append(Filter("dps", "DPS", "equip", min=_floor(dps), enabled=dps_on, step=step))
         else:
             q.filters.append(Filter("pdps", "물리 DPS", "equip", min=_floor(dps), enabled=dps_on, step=step))
-    if kind == "armour" and not unique:  # 방어구: 표시된 방어도·회피·에너지 보호막 (무기의 DPS 처럼, 2026-12-22 사용자 요청)
+    if kind == "armour" and not unique:  # 방어구: 방어도·회피·에너지 보호막 (무기의 DPS 처럼, 2026-12-22 사용자 요청)
+        # 거래소는 품질 20% 로 바꾼 값으로 비교한다 (매물 표시 1018~1224 가 '1193 이상'에 걸림) → 우리 값도 품질 20% 기준
+        quality = _prop(props, _QUALITY) or 0.0
         for key, label, v in (("ar", "방어도", item.armour), ("ev", "회피", item.evasion), ("es", "에너지 보호막", item.energy_shield)):
             if v > 0:
-                q.filters.append(Filter(key, label, "equip", min=float(v), enabled=rarity != "normal", step=10))
+                at20 = q20_defence(v, _local_increase(lines, label), quality)
+                q.filters.append(Filter(key, label if at20 == v else f"{label} (품질 20%)", "equip", min=float(at20),
+                                        enabled=rarity != "normal", step=10))
     # (stat, 이름, 값, 단위, 휠 한 칸): 이동 속도는 옵션 등급이 5% 단위, 나머지 합계는 1
     pseudo = (("pseudo.pseudo_total_life", "생명력 합", item.life, "", 1),
               ("pseudo.pseudo_total_resistance", "저항 합", item.res_total, "%", 1),

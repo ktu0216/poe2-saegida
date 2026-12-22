@@ -232,10 +232,10 @@ _CLASS_TYPE = {
     "한손 철퇴": "OneHandMaces", "셉터": "Sceptres", "창": "Spears", "도리깨": "Flails", "활": "Bows", "지팡이": "Staves",
     "양손 검": "TwoHandSwords", "양손 도끼": "TwoHandAxes", "양손 철퇴": "TwoHandMaces", "육척봉": "Quarterstaves",
     "쇠뇌": "Crossbows", "덫": "Traps", "부적": "Talismans", "화살통": "Quivers", "방패": "Shields",
-    "거대 방패": "Shields", "버클러": "Shields", "집중구": "Focii", "One Hand Swords": "OneHandSwords",
+    "거대 방패": "Shields", "타지": "Shields", "문양 방패": "Shields", "버클러": "Shields", "집중구": "Focii", "One Hand Swords": "OneHandSwords",
     "One Hand Axes": "OneHandAxes", "One Hand Maces": "OneHandMaces", "Two Hand Swords": "TwoHandSwords",
     "Two Hand Axes": "TwoHandAxes", "Two Hand Maces": "TwoHandMaces", "Foci": "Focii", "Bucklers": "Shields",
-    "Tower Shields": "Shields"}
+    "Tower Shields": "Shields", "Targes": "Shields", "Crest Shields": "Shields"}
 # 영어로만 적힌 고유 이름 → 한국어 (거래소 베이스로 확인했거나 빌드 문서와 맞는 것만)
 UNIQUE_KO = {"Greentusk": "초록엄니", "Arvil's Wheel": "아르빌의 바퀴", "Amor Mandragora": "아모르 만드라고라"}
 
