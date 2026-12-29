@@ -55,6 +55,32 @@ def test_silhouette_icons_render(tmp_path):
     assert body.count("<img ") == 9  # 보조 손은 양손 활이라 필요 없음(–)
 
 
+def test_act_boss_line():
+    from pathlib import Path
+    from poe2_overlay.gearcheck import ACT_BOSSES, act_boss_ahead, boss_line, compact_warn
+    from poe2_overlay.guide import Guide, parse_csv
+    for lang in ("ko", "en"):  # 두 가이드 모두 액트 보스 단계가 있다
+        text = (Path(__file__).parents[1] / "guides" / f"default_{lang}.csv").read_text(encoding="utf-8-sig")
+        steps = Guide(parse_csv(text), "t").steps
+        at = {s.zone: s.index for s in steps if s.zone in ACT_BOSSES}
+        assert set(at) == set(ACT_BOSSES)
+        for zone, i in at.items():
+            assert act_boss_ahead(steps, i, False) == zone and act_boss_ahead(steps, i - 1, False) == zone
+            assert act_boss_ahead(steps, i + 1, True) != zone  # 지나가면 끝
+        i = at["g3_17"]  # 마을에서는 세 단계 앞(지구라트 야영지)부터
+        assert act_boss_ahead(steps, i - 3, True) == "g3_17" and act_boss_ahead(steps, i - 3, False) == ""
+    assert "장비 미등록" in boss_line(None, "타바카이", 50, 53)
+    part = boss_line(check({MAIN: BOW}, [], 50, "액트 4"), "타바카이", 50, 53)
+    assert "칸 미등록" in part and "카오스" not in part  # 일부만 등록: 저항은 말하지 않는다
+    g = check({k: RING for k, _ in SLOTS if k not in (MAIN, OFF)} | {MAIN: BOW}, [], 50, "액트 4")
+    g.res.update({"화염": 75, "냉기": 80, "번개": 38, "혼돈": -20})
+    line = boss_line(g, "타바카이", 50, 53)
+    assert "번개 <b>38</b>" in line and "화염" not in line and "카오스 <b>-20</b>" in line
+    assert "카오스 -20⚠" in compact_warn(g, True) and "카오스" not in compact_warn(g)
+    g.res["번개"] = 75
+    assert "원소 저항 ✓" in boss_line(g, "타바카이", 53, 53)
+
+
 def test_penalty_guess_and_panel_line():
     from poe2_overlay.gearcheck import card, compact_warn, panel_line, penalty_guess
     assert penalty_guess("액트 5") and not penalty_guess("액트 4") and not penalty_guess("막간 2")

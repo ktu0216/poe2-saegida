@@ -610,10 +610,23 @@ class Controller:
 
     def _gear_line(self, snap, soon: bool = False) -> str:
         """패널에 늘 보이는 장비 한 줄: 모자란 저항·남은 등록 칸 (장비를 하나라도 등록한 캐릭터만)."""
+        g = self._gear_state(snap)
+        if line := self._act_boss_line(snap, g):  # 액트 보스 앞: 저항 줄 대신 보스 전 점검
+            return line
         if not self.settings.get("gear_line", True):
             return ""
-        g = self._gear_state(snap)
         return gearcheck.panel_line(g, soon) if g else ""
+
+    def _act_boss_line(self, snap, g) -> str:
+        c = snap.character
+        if not self.settings.get("boss_check", True) or c is None or c.name in PLACEHOLDERS or not snap.step:
+            return ""
+        steps, i = self.tracker.guide.steps, snap.step.index
+        zone = gearcheck.act_boss_ahead(steps, i, is_town(c.zone))
+        if not zone or (zone == snap.step.zone and snap.flags.get("boss") == "killed"):
+            return ""
+        return gearcheck.boss_line(g, self.tracker.encounters.boss_name(zone) or t("보스"),
+                                   c.level, gearcheck.ACT_BOSSES[zone])
 
     # ---------------------------------------------------------- 보스전 간단 모드
     def _boss_compact(self, snap) -> bool:
@@ -646,7 +659,7 @@ class Controller:
         tab = (' <b style="color:#e8b04a">' + t("· Tab→미니맵") + '</b>' if time.monotonic() < self._tab_until else "")
         tab += f' <span style="color:#6f685c">{t("· 클릭: 펼치기 ({key})", key=HOTKEYS["expand"])}</span>'
         if self.settings.get("gear_line", True) and (g := self._gear_state(snap)):
-            lv += gearcheck.compact_warn(g)  # 하드코어: 보스 앞에서 모자란 저항을 한 번 더
+            lv += gearcheck.compact_warn(g, c.zone in gearcheck.ACT_BOSSES)  # 하드코어: 보스 앞에서 모자란 저항을 한 번 더
         self.overlay.render_compact(head + lv + tab)
         return True
 
@@ -1939,6 +1952,7 @@ class Controller:
 
         for key, text in (("boss_compact", "보스전 간단 모드 (한 줄)"), ("tab_hint", "보스전 시작 시 Tab → 미니맵 안내"),
                           ("zone_tips", "지역 길 찾기 메모 (🧭)"), ("gear_line", "패널에 모자란 저항 표시 (🛡)"),
+                          ("boss_check", "액트 보스 전 점검 (⚔ 레벨·저항)"),
                           ("key_hint", "패널 아래 단축키 안내 (⌨)"),
                           ("auto_regex", "빌드·저항으로 상점 정규식 자동 만들기"),
                           ("build_zip_watch", "받은 빌드 zip 알림 (다운로드 폴더)")):

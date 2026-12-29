@@ -372,8 +372,45 @@ def panel_line(g: GearCheck, soon: bool = False) -> str:
             + " · ".join(f"{t(e)} <b>{v}</b>" for e, v in low) + "</span>")
 
 
-def compact_warn(g: GearCheck) -> str:
-    """보스전 한 줄 패널에 붙이는 짧은 경고: 모자란 원소 저항만 (예: " · 번개 38⚠")."""
+# 액트 마지막 보스 지역 (가이드 단계 코드) → 지역 레벨 (1.0 로그 Generating level 로 확인)
+ACT_BOSSES = {"g1_15": 15, "g2_12": 31, "g3_17": 45, "g4_11_2": 53, "g5_16": 60, "g6_6_2": 64}
+
+
+def act_boss_ahead(steps: list, i: int, in_town: bool) -> str:
+    """보스 전 점검을 보일 액트 보스 지역. 보스 단계와 바로 앞 단계에서는 늘, 마을에서는 세 단계 앞부터
+    (장비를 바꿀 수 있을 때 미리). 없으면 ""."""
+    for step in steps[i:i + (4 if in_town else 2)]:
+        if step.zone in ACT_BOSSES:
+            return step.zone
+        if step.act != steps[i].act:
+            break
+    return ""
+
+
+def boss_line(g: Optional[GearCheck], boss: str, level: int, area: int) -> str:
+    """액트 보스 전 점검 한 줄: 레벨 차이 · 모자란 원소 저항 · 카오스 (html). g 가 None = 등록한 장비 없음."""
+    import html
+    from .i18n import t
+    ok, bad, dim = "#8fd18b", "#ff8a65", "#9a9284"
+    span = lambda color, s: f'<span style="color:{color}">{s}</span>'
+    parts = [span("#e8b04a", t("⚔ 보스 전 점검: {boss}", boss=html.escape(boss))),
+             span(bad if area - level >= 3 else (ok if level >= area else dim),
+                  t("Lv {lv} (지역 {area})", lv=level, area=area))]
+    if g is None:
+        return " · ".join(parts + [span(dim, t("장비 미등록"))])
+    if g.missing:  # 합계가 일부라 저항은 믿을 수 없다
+        return " · ".join(parts + [span(bad, t("장비 {n}칸 미등록", n=len(g.missing)))])
+    low = [f"{t(e)} <b>{g.res[e]}</b>" for e in ELEMENTS if g.res.get(e, 0) < RES_CAP]
+    parts.append(span(bad, " · ".join(low)) if low else span(ok, t("원소 저항 ✓")))
+    chaos = g.res.get("혼돈", 0)
+    parts.append(span(bad if chaos < 0 else dim, f'{t("카오스")} <b>{chaos}</b>'))
+    return " · ".join(parts)
+
+
+def compact_warn(g: GearCheck, chaos: bool = False) -> str:
+    """보스전 한 줄 패널에 붙이는 짧은 경고: 모자란 원소 저항만 (예: " · 번개 38⚠"). chaos: 0 아래인 카오스도."""
     from .i18n import t
     low = [f"{t(e)} {g.res[e]}⚠" for e in ELEMENTS if g.res.get(e, 0) < RES_CAP]
+    if chaos and g.res.get("혼돈", 0) < 0:
+        low.append(f'{t("카오스")} {g.res["혼돈"]}⚠')
     return f' <span style="color:#ff5a3c">· {" ".join(low)}</span>' if low and not g.missing else ""

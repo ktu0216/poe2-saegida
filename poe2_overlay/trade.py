@@ -37,6 +37,7 @@ MAX_WAIT = 1.5  # 이보다 오래 기다려야 하면 보내지 않고 "N초 �
 MIN_RATIO = 1.0  # 옵션 최소값 = 지금 값 그대로 (90% 로 찾았더니 "끼고 있는 수치보다 낮게" 보여 헷갈림 — 낮추는 건 휠로)
 BASE_CURRENCY = "exalted"
 NINJA = "https://poe.ninja/poe2/api/economy/exchange/current/overview"
+NINJA_TYPE = {"Vaal": "SoulCores"}  # 거래소 묶음 이름과 poe.ninja type 이 다른 것 (영혼 핵·바알 주입기)
 
 # 아이템 종류(게임 문구) → 거래소 카테고리
 CATEGORY = {
@@ -721,7 +722,7 @@ class TradeClient:
             return hit[1]
         out: dict[str, float] = {}
         try:
-            url = f"{NINJA}?league={urllib.parse.quote(league)}&type={urllib.parse.quote(group)}"
+            url = f"{NINJA}?league={urllib.parse.quote(league)}&type={urllib.parse.quote(NINJA_TYPE.get(group, group))}"
             status, _, body = self._open(url, None)
             d = json.loads(body or b"{}") if status == 200 else {}
             ex_per_div = float((d.get("core") or {}).get("rates", {}).get("exalted") or 0)
@@ -741,14 +742,22 @@ class TradeClient:
         hit = self._cache.get(key)
         if hit and time.monotonic() - hit[0] < CACHE_TTL:
             return hit[1]
-        d, per = self._offers(league, want)
-        unit = self.ninja(league, group).get(want)
+        url = f"{self.base}/trade2/exchange/poe2/{urllib.parse.quote(league)}"
+        # poe.ninja 먼저: 교환소 API 는 로그인하지 않으면 Unauthorized 로 거절한다 (2026-12-30 카카오·공식 모두).
+        # 예전에는 교환소를 먼저 불러 거기서 멈췄다 (바알 오브 시세 실패)
+        unit, total = self.ninja(league, group).get(want), 0
         if unit is None:
+            try:
+                d, per = self._offers(league, want)
+            except RuntimeError:
+                d, per = {}, []
+            total = int(d.get("total", 0))
             unit = statistics.median(per) if per else None
+            if d.get("id"):
+                url += f"/{d['id']}"
         if unit is not None:
             self._rates[(league, want)] = (time.monotonic(), unit)
-        res = Result(int(d.get("total", 0)), [], f"{self.base}/trade2/exchange/poe2/{urllib.parse.quote(league)}/{d.get('id', '')}",
-                     unit)
+        res = Result(total, [], url, unit)
         self._cache[key] = (time.monotonic(), res)
         return res
 

@@ -130,7 +130,7 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
   - Normal / magic gear: the base type (plus item level for normal) — crafting bases.
   - Uniques: by name; rolls are off, and when turned on they ask for your roll or better.
   - Gems: name + level + quality. Waystones and tablets: tier + modifiers.
-  - Currency, runes, soul cores and the like: exchange offers and 1 each ≈ ex.
+  - Currency, runes, soul cores and the like: 1 each ≈ ex from poe.ninja. The trade site exchange needs a login, so open it yourself with ↗.
   - `Instant buyout only` (off: direct trade too), `Last week` (off: any time).
   - Wear level (on while levelling), item level and sockets (off; turn on and use the wheel), corrupted (click: any → no → only; corrupted items start at only).
   - Rarity (non-unique gear; click: any non-unique → normal only → magic only → rare only). Magic items start at magic only, everything else at any non-unique.
@@ -149,6 +149,8 @@ Format: `id,area_name,quest` (`id` = the area code from the log, lower case). Ed
 - **Panel line**: until every slot is registered it shows `🛡 Gear registered 7/9 · left: Gloves · Ring 2`; after that, only when a resistance is below 75%: `🛡 Low res Fire 51 · Lightning 38`.
   - It turns a stronger colour when a boss is near, and the one-line boss panel also gets the low resistances.
   - Turn it off with Right-click → **Show low resistances on the panel**.
+- **Act boss check**: when an act's final boss is close (its area, the step before it, or up to three steps ahead while you are in town), that line becomes `⚔ Boss check: Tavakai · Lv 50 (area 53) · Lightning 38 · Chaos -20`. Orange means the area is 3+ levels above you or a resistance is short. It goes away after the kill; turn it off with Right-click → **Act boss check**.
+  - 1.0 does not log resistance rewards, so they are not in the total. If you took them, your real resistances can be higher than shown.
 - Each time you register gear the card lists the slots left; once all are in, it says `resistance totals are complete`.
 - 1.0's new acts (5–6) are marked `(guess)`: their resistance penalty has not been checked against the character sheet yet.
 

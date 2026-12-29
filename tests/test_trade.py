@@ -164,6 +164,26 @@ def test_client_search_fetch_cache_and_limit():
         client.search("HC Forbidden Rites", q)
 
 
+def test_exchange_works_when_the_trade_site_refuses():
+    """교환소 API 는 로그인 없이는 401 Unauthorized (2026-12-30, 바알 오브): poe.ninja 시세로 답한다."""
+    calls = []
+
+    def opener(url, data):
+        calls.append(url)
+        if "type=Currency" in url:
+            return 200, {}, json.dumps({"core": {"rates": {"exalted": 370}}, "lines": [{"id": "vaal", "primaryValue": 0.01}]}).encode()
+        if "type=SoulCores" in url:  # 거래소 묶음 이름은 Vaal
+            return 200, {}, json.dumps({"core": {"rates": {"exalted": 370}}, "lines": [{"id": "core", "primaryValue": 1}]}).encode()
+        return 401, {}, json.dumps({"error": {"code": 8, "message": "Unauthorized"}}).encode()
+
+    client = TradeClient("kakao", opener=opener)
+    res = client.exchange("L", "vaal")
+    assert abs(res.unit_ex - 3.7) < 1e-9 and res.url.endswith("/trade2/exchange/poe2/L")
+    assert not any("/exchange/poe2/" in c for c in calls)  # ninja 에 있으면 거래소는 부르지 않는다
+    assert client.exchange("L", "core", "Vaal").unit_ex == 370
+    assert client.exchange("L", "unknown").unit_ex is None  # 둘 다 없으면 오류 대신 '시세 없음'
+
+
 def test_exchange_unit_price_and_rates_on_listings():
     def offer(pay, get):
         return {"listing": {"offers": [{"exchange": {"currency": "exalted", "amount": pay},

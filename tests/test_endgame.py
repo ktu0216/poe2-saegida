@@ -45,6 +45,20 @@ def test_pinnacle_tries_kills_deaths():
     assert s.maps == 0  # 보스 판은 지도 수에 넣지 않는다
 
 
+def test_arbiter_of_divinity_kill_line():
+    """2026-12-30 로그: 세 번 죽고 네 번째에 처치. 보스가 말하는 '첫 번째 칙령'은 처치가 아니다."""
+    t = tracker()
+    t.feed(AreaEntered("2026/12/30 01:05:56", "1", "MapUberBoss_Divinity", 79, "7"))
+    t.feed(NpcLine("2026/12/30 01:07:35", "1", "신성의 중재자", "너희들은 결코 첫 번째 칙령을 선포하지 못한다!"))
+    for ts in ("01:08:32", "01:09:11", "01:09:29"):
+        t.feed(Death("2026/12/30 " + ts, "1", "me"))
+        t.feed(AreaEntered("2026/12/30 " + ts, "1", "MapUberBoss_Divinity", 79, "7"))
+    c = t.chars["me"]
+    assert endgame.summary(c, BOSSES).bosses == [("신성의 중재자", 1, 0, 3, True)]
+    t.feed(NpcLine("2026/12/30 01:10:33", "1", "도리아니", "중재자! 첫 번째 칙령은 뭐지?"))
+    assert endgame.summary(c, BOSSES).bosses == [("신성의 중재자", 1, 1, 3, True)]
+
+
 def test_old_runs_are_not_this_session():
     t = tracker()
     t.feed(AreaEntered("2026/10/04 20:01:00", "1", "MapCrypt", 80, "11"))

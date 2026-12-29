@@ -43,10 +43,10 @@ def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: boo
         (("↗", url or res.url, t("거래소에서 열기")),) if (url or res.url) else ()) + (("✕", "x:close", t("닫기")),)
     if q.exchange:  # 화폐·룬 …: 교환소 1개 가격
         if res.unit_ex is None:
-            body = t("교환소에 엑잘로 사는 매물이 없습니다")
+            body = t("poe.ninja 에 시세가 없습니다 — ↗ 거래소에서 확인")
         else:
             one = t("1개 ≈ {p}", p=f'<b style="color:{ACCENT}">{exs(res.unit_ex)}</b>')
-            body = f"<big>{one}</big><br>" + dim(t("교환소 온라인 매물 {n}개", n=res.total))
+            body = f"<big>{one}</big><br>" + dim(t("교환소 온라인 매물 {n}개", n=res.total) if res.total else t("poe.ninja 시세"))
         return head, f"{title}<br>{body}", "#e0b862", tools
     # 조건 줄: 숫자는 굵게(휠로 바꾼 값은 노란색), "이상/이하" 는 뒤에 한 번
     chips, opts = [], []
