@@ -111,6 +111,9 @@ def _gem_card(gems, names, game_ver: str = "") -> tuple[str, str]:
     if alone:
         out.append(f'<div style="margin-top:3px"><b style="color:{TEXT}">◆ {" · ".join(html.escape(names(g.id)) for g in alone)}</b>'
                    f' <span style="color:{DIM}">{t("(보조 젬 없음)")}</span></div>')
+    if sets := getattr(gems, "sets", []):
+        out.append(f'<div style="margin-top:4px;color:#c8bfae">{t("⚔ 무기 세트:")} '
+                   + " · ".join(f'{html.escape(names(i))} <b style="color:{ACCENT}">{n}</b>' for i, n in sets) + '</div>')
     out += _asc_html(getattr(gems, "asc", []), getattr(gems, "attrs", {}), getattr(gems, "asc_ordered", False))
     if gems.upcoming:
         lv = gems.upcoming[0].lo

@@ -467,6 +467,7 @@ EN: dict[str, str] = {
     "🔒 통과": "🔒 Pass",
     "◀ 이전": "◀ Prev",
     "🎓 전직 계획": "🎓 Ascendancy plan",
+    "⚔ 무기 세트:": "⚔ Weapon sets:",
     "🧩 빌드 추천": "🧩 Build wants",
     "추천 고유 아이템": "the recommended unique",
     "외 {n}개": "+{n} more",

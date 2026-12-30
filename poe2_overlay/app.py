@@ -25,7 +25,7 @@ from .logparse import parse_line
 from .logtail import LogTail, iter_lines
 from .regex import CLASS_TO_WEAPON, RegexBook, auto_rule, build_profile as regex_build_profile
 from .builds import (GemNames, apply_import, families, family_files, family_for_class, family_of, outdated, patch_version, is_build_zip,
-                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, load_passive_ids, MAXROLL_API, asc_plan, load_passive_names, load_meta, scan, skill_info, main_skills, suggest_family,
+                     name_plan, next_number, parse_uncut, pick_stage, plan, read_bundle, maxroll_id, read_maxroll, load_passive_ids, skill_sets, MAXROLL_API, asc_plan, load_passive_names, load_meta, scan, skill_info, main_skills, suggest_family,
                      uncut_advice)
 from .encounters import Encounters
 from .gamepad import Controller as Gamepad
@@ -798,6 +798,7 @@ class Controller:
         gp.asc_ordered = "maxroll.gg/" in meta.get("link", "")  # 다른 출처의 파일은 노드 순서에 뜻이 없다
         gp.asc = asc_plan(stage, c.ascendancy, self._passive_names, self.lang, files if gp.asc_ordered else None)
         gp.attrs = meta.get("attributes", {}).get(stage.name, {})
+        gp.sets = skill_sets(meta.get("weapon_sets"), stage.name, gp.now)
         return gp
 
     def _notify_ascendancy(self, c, gems) -> None:

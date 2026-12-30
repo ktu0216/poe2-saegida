@@ -68,6 +68,7 @@ class BuildFile:
     version: str = ""  # 빌드가 맞춘 게임 버전 ("0.5.5"): 원래 이름의 [0.5.5] 또는 등록 때 적어 둔 것
     asc_nodes: list[str] = field(default_factory=list)  # 계획의 전직 노드 ID (파일 순서 — 찍는 순서라는 보장은 없다, asc_order)
     gear: list = field(default_factory=list)  # 🧩 부위별 추천 장비 [recommend.Rec]
+    asc_sets: dict[str, list[int]] = field(default_factory=dict)  # 무기 세트 전용 전직 노드 → 세트 번호 (다재다능한 대가)
 
     @property
     def acts(self) -> set[str]:
@@ -119,14 +120,14 @@ def load_build(path: Path) -> Optional[BuildFile]:
         fam = n["family"].strip()
         gems = _gems(d)
         return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), _numbered_stage(n["stage"]), fam, gems, fam,
-                         asc_nodes=_asc_nodes(d), gear=recommend.from_build(d))
+                         asc_nodes=_asc_nodes(d), gear=recommend.from_build(d), asc_sets=_asc_sets(d))
     m = _STAGE.match(name)
     stage, rest = (m["stage"], m["rest"]) if m else ("", name)
     gems = _gems(d)
     rest = rest.replace("�", "").strip()  # 게임이 잘라 저장한 파일 이름의 깨진 글자
     name = name.replace("�", "").strip()
     return BuildFile(path, name, game_ascendancy(d.get("ascendancy", "")), stage, rest[:FAMILY_KEY_LEN].strip(), gems, rest,
-                     asc_nodes=_asc_nodes(d), gear=recommend.from_build(d))
+                     asc_nodes=_asc_nodes(d), gear=recommend.from_build(d), asc_sets=_asc_sets(d))
 
 
 def _asc_nodes(d: dict) -> list[str]:
@@ -137,6 +138,27 @@ def _asc_nodes(d: dict) -> list[str]:
         if i.startswith("Ascendancy") and not re.search(r"Start_?$", i) and i not in out:
             out.append(i)
     return out
+
+
+def _asc_sets(d: dict) -> dict[str, list[int]]:
+    """무기 세트 전용으로 찍는 전직 노드 → 세트 번호들 (무기 숙련: 파탄 → [1])."""
+    out: dict[str, list[int]] = {}
+    for p in d.get("passives", []) or []:
+        if isinstance(p, dict) and str(p.get("id", "")).startswith("Ascendancy") and isinstance(p.get("weapon_set"), int):
+            sets = out.setdefault(p["id"], [])
+            if p["weapon_set"] not in sets:
+                sets.append(p["weapon_set"])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def skill_sets(rows: dict, build_name: str, gems: list[Gem]) -> list[tuple[str, int]]:
+    """스킬별 무기 세트 → [(젬 ID, 세트)], 지금 쓰는 젬만 적힌 순서대로. .build 에는 칸이 없어 묶음 정보에 적는다:
+    "weapon_sets": {구간 이름 또는 "*": {"SkillGemEviscerate": 2}}."""
+    if not isinstance(rows, dict):
+        return []
+    want = rows.get(build_name) or rows.get("*")
+    now = {g.id.rpartition("/")[2]: g.id for g in gems}
+    return [(now[k], v) for k, v in want.items() if k in now and isinstance(v, int)] if isinstance(want, dict) else []
 
 
 def _gems(d: dict) -> list[Gem]:
@@ -622,6 +644,7 @@ class GemPlan:
     asc: list = field(default_factory=list)  # 🎓 전직 계획 [(표시 이름, 찍었나)] — asc_plan
     asc_ordered: bool = False  # asc 가 찍는 순서인가 (Maxroll 로 등록한 빌드만). 아니면 남은 노드 목록일 뿐
     attrs: dict = field(default_factory=dict)  # 💪 능력치 노드 선택 수 {'str': n, ...} (Maxroll 로 등록한 빌드만)
+    sets: list = field(default_factory=list)  # ⚔ 스킬별 무기 세트 [(젬 ID, 세트)] — skill_sets
 
 
 def plan(build: BuildFile, level: int) -> GemPlan:
@@ -736,6 +759,68 @@ def load_passive_ids(path: Path) -> dict[str, str]:
 ATTR_KEYS = ("str", "dex", "int")  # Maxroll attributes 값 0/1/2 (듀얼리스트 빌드에서 0 이 가장 많아 0 = 힘으로 봄)
 
 
+def _maxroll_taken(variant: dict) -> list[tuple[int, int]]:
+    """트리의 찍은 기록 → 남은 노드 [(노드 번호, 무기 세트 0|1|2)], 찍은 순서대로.
+    기록 한 칸: 번호 · {'id', 'set'} · {'add': [...]} (경로째 찍기) · {'remove': [번호…]} (되돌리기, 세트 표시 없음)."""
+    taken: dict[tuple[int, int], None] = {}
+
+    def key(x):
+        return (x, 0) if isinstance(x, int) else (x.get("id"), int(x.get("set") or 0))
+    for h in variant.get("history", []):
+        if isinstance(h, dict) and "id" not in h:
+            for x in h.get("remove") or []:
+                num, ws = key(x)
+                for k in [k for k in taken if k[0] == num and (not ws or k[1] == ws)]:
+                    del taken[k]
+            for x in h.get("add") or []:
+                taken[key(x)] = None
+        else:
+            taken[key(h)] = None
+    return list(taken)
+
+
+def _min_level(x: dict) -> Optional[int]:
+    lv = (x.get("buildMetadata") or {}).get("minLevel")
+    return max(int(lv), 1) if isinstance(lv, (int, float)) else None
+
+
+def _level_marks(variants: list[dict]) -> list[int]:
+    """젬·트리·장비 변형들의 시작 레벨 (따로 적힌 값, 없으면 이름의 'Level 22+').
+    하나라도 모르거나 커지는 순서가 아니면 [] — 레벨이 아니라 용도로 나눈 변형일 수 있다."""
+    out = []
+    for v in variants:
+        lv = _min_level(v)
+        if lv is None and (m := re.search(r"\b(?:level|lvl|lv)\.? ?(\d+)", str(v.get("name") or ""), re.I)):
+            lv = int(m[1])
+        if lv is None or (out and lv <= out[-1]):
+            return []
+        out.append(lv)
+    return out
+
+
+def _maxroll_stages(p: dict) -> list[tuple[int, dict]]:
+    """프로필 하나 → [(시작 레벨, 그 레벨의 젬·트리·장비를 고른 프로필)].
+    프로필 레벨은 minLevel 이 있으면 그것 (레벨링 공략은 level 이 모두 100). 젬 단계가 레벨로 나뉘어 있으면
+    ('Level 1-13', 'Level 14+') 단계마다 한 구간, 아니면 제작자가 골라 둔 단계 하나."""
+    skills = p.get("skills") or {}
+    steps = skills.get("steps") or []
+    if not steps:
+        return []
+    marks = _level_marks(steps) if len(steps) > 1 else []
+    base = _min_level(p)
+    picks = list(zip(marks, range(len(steps)))) or [
+        (base if base is not None else int(p.get("level") or 0), min(int(skills.get("step") or 0), len(steps) - 1))]
+    out = []
+    for lv, step in picks:
+        q = {**p, "skills": {**skills, "step": step}}
+        for part in ("passives", "equipment"):
+            vs = (p.get(part) or {}).get("variants") or []
+            if len(vs) > 1 and (at := _level_marks(vs)):
+                q[part] = {**p[part], "active": max((i for i, a in enumerate(at) if a <= lv), default=0)}
+        out.append((lv, q))
+    return out
+
+
 def maxroll_attributes(p: dict) -> dict[str, int]:
     """프로필 트리에서 찍은 능력치 노드의 선택 수 {'str': n, 'dex': n, 'int': n} (0 은 뺀다)."""
     pv = p.get("passives") or {}
@@ -743,7 +828,7 @@ def maxroll_attributes(p: dict) -> dict[str, int]:
     if not vs:
         return {}
     v = vs[min(int(pv.get("active") or 0), len(vs) - 1)]
-    taken = {str(h if isinstance(h, int) else h.get("id")) for h in v.get("history", [])}
+    taken = {str(num) for num, _ in _maxroll_taken(v)}
     out = {k: 0 for k in ATTR_KEYS}
     for node, val in (v.get("attributes") or {}).items():
         if str(node) in taken and 0 <= int(val) < 3:
@@ -759,8 +844,7 @@ def _maxroll_passives(p: dict, ids: dict[str, str]) -> list[dict]:
         return []
     v = vs[min(int(pv.get("active") or 0), len(vs) - 1)]
     out, seen = [], set()
-    for h in v.get("history", []):
-        num, ws = (h, 0) if isinstance(h, int) else (h.get("id"), int(h.get("set") or 0))
+    for num, ws in _maxroll_taken(v):
         if (name := ids.get(str(num))) and (name, ws) not in seen:
             seen.add((name, ws))
             out.append({"id": name, "weapon_set": ws} if ws else {"id": name})
@@ -776,18 +860,15 @@ def read_maxroll(doc: dict, link: str = "", passive_ids: Optional[dict[str, str]
     author = (meta.get("author") or {}).get("contentCreator") or (doc.get("user") or {}).get("username", "")
     asc = game_ascendancy(doc.get("class", ""))
     stages = []
-    for p in data.get("profiles", []):
-        steps = (p.get("skills") or {}).get("steps") or []
-        if not steps:
-            continue
-        cur = steps[min(int((p.get("skills") or {}).get("step") or 0), len(steps) - 1)]
+    for level, p in (s for prof in data.get("profiles", []) for s in _maxroll_stages(prof)):
+        cur = p["skills"]["steps"][p["skills"]["step"]]
         skills = []
         for grp in cur.get("skills", []):
             gems = [g["id"] for g in grp.get("gems", []) if g.get("id")]
             if gems:
                 skills.append({"id": gems[0], "support_skills": [{"id": g} for g in gems[1:]]})
         if skills:
-            stages.append((int(p.get("level") or 0), _maxroll_passives(p, passive_ids or {}), skills, maxroll_attributes(p),
+            stages.append((level, _maxroll_passives(p, passive_ids or {}), skills, maxroll_attributes(p),
                            recommend.from_maxroll(p, data.get("items") or {})))
     stages.sort(key=lambda s: s[0])
     # 같은 레벨 프로필이 둘이면 뒤엣것(다듬은 판)만
@@ -841,6 +922,9 @@ def asc_plan(build: BuildFile, allocated: list[str], names: dict[str, list[str]]
             style = f"{m[1]}StyleSelection{m[2]}"
             if style in names:
                 label = f"{nm(style)} › {label}"
+        if sets := build.asc_sets.get(i):
+            n = "·".join(map(str, sets))
+            label += f" (set {n})" if li else f" ({n}번 세트)"
         out.append((label, i in allocated))
     return out
 

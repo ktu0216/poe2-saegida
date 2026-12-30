@@ -286,6 +286,29 @@ def test_maxroll_link_to_stages(tmp_path):
     assert pick_stage(files, "액트 3", 40).name.endswith("Lv 36-94")
 
 
+def test_maxroll_leveling_guide_stages():
+    """레벨링 공략 플래너 (2026-12-29 Shield Wall Smith): level 은 모두 100, 시작 레벨은 minLevel·단계 이름에. 되돌리기 기록."""
+    from poe2_overlay.builds import read_maxroll
+
+    def prof(lo, steps, variants, active=0):
+        return {"level": 100, "buildMetadata": {"minLevel": lo},
+                "skills": {"step": len(steps) - 1, "steps": [
+                    {"name": n, "skills": [{"gems": [{"id": "Metadata/Items/Gems/SkillGem" + g}]}]} for n, g in steps]},
+                "passives": {"active": active, "variants": [{"name": n, "history": h} for n, h in variants]}}
+    data = {"profiles": [
+        prof(0, [("Level 1-13", "MaceStrike"), ("Level 14+", "PerfectStrike")], [("Act 1", [1])]),
+        prof(14, [("Level 16-21", "Boneshatter"), ("Level 22+", "ShieldWall")],
+             [("Level 21 - Maces", [1, 2]), ("Level 22 - Shield Wall", [1, 2, {"id": 3, "set": 1}, {"remove": [2, 3]},
+                                                                      {"add": [4, {"id": 5, "set": 2}]}])]),
+        prof(67, [("Boss", "Sunder"), ("Clear", "ShieldCharge")], [("End", [1])])]}
+    items = read_maxroll({"name": "X", "class": "Warrior3", "data": data}, "", {str(i): f"n{i}" for i in range(1, 6)}).items
+    assert [(i.variant, i.data["skills"][0]["id"].split("SkillGem")[1]) for i in items] == [
+        ("Lv 1-13", "MaceStrike"), ("Lv 14-15", "PerfectStrike"), ("Lv 16-21", "Boneshatter"), ("Lv 22-66", "ShieldWall"),
+        ("Lv 67+", "ShieldCharge")]  # 레벨이 아닌 단계 이름은 제작자가 골라 둔 것 하나
+    assert items[2].data["passives"] == [{"id": "n1"}, {"id": "n2"}]
+    assert items[3].data["passives"] == [{"id": "n1"}, {"id": "n4"}, {"id": "n5", "weapon_set": 2}]
+
+
 def test_passive_id_table_shipped():
     from pathlib import Path
     from poe2_overlay.builds import load_passive_ids
@@ -307,6 +330,27 @@ def test_asc_plan_styles_and_attributes(tmp_path):
     p = {"passives": {"active": 0, "variants": [{"history": [1, 2, {"id": 3, "set": 1}],
                                                   "attributes": {"1": 0, "2": 1, "3": 0, "9": 2}}]}}
     assert maxroll_attributes(p) == {"str": 2, "dex": 1}  # 안 찍은 9번은 뺀다
+
+
+def test_weapon_set_labels(tmp_path):
+    """무기 세트 전용 전직 노드의 번호, 스킬별 무기 세트 (지금 구간에 있는 젬만)."""
+    import json as _json
+    from pathlib import Path
+    from poe2_overlay.builds import asc_plan, load_build, load_passive_names, plan, skill_sets
+    names = load_passive_names(Path(__file__).parent.parent / "guides" / "passive_names.json")
+    ruin, g = "AscendancyDuelist1Style1Choice1Notable2", "Metadata/Items/Gems/SkillGem"
+    p = tmp_path / "x 01. 엔드.build"
+    p.write_text(_json.dumps({"name": "x 01. 엔드", "ascendancy": "Duelist1", "skills": [{"id": g + "Eviscerate"}, {"id": g + "Engage"}],
+                              "passives": [{"id": ruin, "weapon_set": 1}, {"id": ruin, "weapon_set": 3},
+                                           {"id": "AscendancyDuelist1StyleSelection3"}, {"id": "melee57", "weapon_set": 2}]}), encoding="utf-8")
+    b = load_build(p)
+    assert b.asc_sets == {ruin: [1, 3]}
+    assert [n for n, _ in asc_plan(b, [], names, "ko")] == ["무기 숙련: 파탄 (1·3번 세트)", "전투의 전통"]
+    assert asc_plan(b, [], names, "en")[0][0].endswith("(set 1·3)")
+    now, rows = plan(b, 60).now, {"SkillGemEngage": 3, "SkillGemRendingDash": 1, "SkillGemEviscerate": 2}
+    assert skill_sets({"*": rows}, b.name, now) == [(g + "Engage", 3), (g + "Eviscerate", 2)]
+    assert skill_sets({b.name: {"SkillGemEviscerate": 1}, "*": rows}, b.name, now) == [(g + "Eviscerate", 1)]
+    assert skill_sets(None, b.name, now) == []
 
 
 def test_asc_order_by_stage_and_start_node(tmp_path):
