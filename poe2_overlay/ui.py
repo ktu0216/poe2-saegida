@@ -438,9 +438,12 @@ class Overlay(QWidget):
             if gems is not None:
                 head, body = _gem_card(gems, gem_names, self.settings.get("game_version", ""))
                 cards.append((head, body, ACCENT))
+            elif s.character is not None and s.character.name == NEW_CHAR:
+                cards.append((t("💎 젬"), t("게임에서 고른 빌드는 2레벨이 된 뒤 캐릭터 선택 화면에 다녀오면 나옵니다.")
+                              + f'<br><span style="color:{DIM}">{t("지금 보려면 우클릭 → 빌드 (젬 안내) 에서 고르세요")}</span>', ACCENT))
             else:
                 cards.append((t("💎 젬"), f'<span style="color:{WARN}">{t("이 캐릭터에 빌드가 지정되지 않았습니다")}</span>'
-                              f'<br><span style="color:{DIM}">{t("우클릭 → 빌드 (젬 안내) 에서 고르거나, 게임 빌드 플래너에 연결")}</span>', WARN))
+                              f'<br><span style="color:{DIM}">{t("우클릭 → 빌드 (젬 안내) 에서 고르세요. 게임에서 골랐다면 캐릭터 선택 화면에 다녀오면 나옵니다")}</span>', WARN))
         if regex and not flash:
             cards.append((f'🔎 {t("{name} 정규식", name=html.escape(regex.name))} <span style="color:{DIM};font-weight:normal">· {t("{key} 복사", key=html.escape(regex_key))}</span>',
                           f'<span style="color:{ACCENT};font-family:Consolas">{html.escape(regex.regex)}</span>',  # 맑은 고딕은 \ 를 ₩ 로 그린다

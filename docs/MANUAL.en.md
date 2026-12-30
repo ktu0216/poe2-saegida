@@ -52,7 +52,7 @@ The top-right corner always shows `🔒` click-through or `🖱` interactive (`C
 ## 3. Auto-advancing guide
 
 - **Which character**: the log does not name the character you log in with. Right after login the overlay **guesses** from the areas you enter (`(guess)`) and **confirms** on the first line with your name (level-up, reward, death). To pick manually: Right-click → **Character**.
-- **New character**: starting in The Riverbank counts as a new character and shows a mode picker (Softcore / Hardcore / SSF / HC SSF).
+- **New character**: starting in The Riverbank counts as a new character and shows a mode picker (Softcore / Hardcore / SSF / HC SSF). The name is known at level 2, and the game saves the build you chose only when you go back to character select. To see the 💎 card right away, pick one in Right-click → Build (a choice made at level 1 carries over). If you remake a deleted character with the same name, the old record is kept under a separate name.
 - **When a step advances**
   - Entering the area of a later step moves there, even if you skipped steps.
   - A town only counts when **the very next step is that town** — quick restock visits are ignored.

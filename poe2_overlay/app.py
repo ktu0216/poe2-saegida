@@ -33,7 +33,7 @@ from . import weaponsets as ws
 from .items import (MAIN, OFF, Item, build_profile, compare, defense_score, equip_key, hand_keys, hand_plan, is_gear, is_item_text,
                     normalize_gear, parse_item, slot_keys, slot_label)
 from .rewards import passives_for_game, RewardTable, load_passive_sources
-from .tracker import MAX_GAP, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, league_for_mode, parse_ts
+from .tracker import MAX_GAP, NEW_CHAR, Character, PLACEHOLDERS, Snapshot, Tracker, fight_quiet, league_for_mode, parse_ts
 from .ui import Overlay, PadMenu, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
@@ -97,6 +97,7 @@ class Controller:
         # 상인 정규식은 게임 언어의 아이템 문구라야 한다: 그 언어 데이터가 없으면 끈다
         self.regex_book = RegexBook.load(rx) if rx.stem.endswith(self.log_lang) else RegexBook([], set())
         self.active_builds: dict[str, str] = {}
+        self._new_char: Optional[Character] = None  # 이름을 아직 모르는 새 캐릭터
         self.gem_names = GemNames.load(None, config.resource_dir() / "guides" / "gem_names_ko.json",
                                        config.resource_dir() / "guides" / "gem_names_trade.json",
                                        config.resource_dir() / "guides" / "gem_ids_pob.json",
@@ -530,6 +531,7 @@ class Controller:
                 self._pbs_for = c.name
             pbs = self._pbs if self.settings.get("show_pb", False) else {}
             timer = timer_view(c, pbs, self.live_extra())
+        self._carry_new_build(c)
         gems = self.gem_plan(c, snap.step.act if snap.step else "")
         rule = self.pick_regex(c, snap, gems) if c and snap.step and c.name not in PLACEHOLDERS else None
         self.current_regex = rule
@@ -783,8 +785,24 @@ class Controller:
         # 게임은 빌드 연결을 로그아웃할 때만 저장한다 → 그 전에는 직업이 맞는 빌드가 하나뿐이면 그것으로
         return family_for_class(self.build_files, c.cls)
 
+    def _carry_new_build(self, c) -> None:
+        """이름을 알기 전(1레벨)에 메뉴에서 고른 빌드를 이름이 나오면 그 캐릭터로 옮긴다."""
+        if c is None or c.name in PLACEHOLDERS[1:]:
+            return
+        if c.name == NEW_CHAR:
+            self._new_char = c
+            return
+        cb = self.settings.get("char_builds", {})
+        same, self._new_char = c is self._new_char, None  # 이름이 붙어도 같은 객체다
+        if NEW_CHAR not in cb:
+            return
+        fam = cb.pop(NEW_CHAR)  # 다른 캐릭터로 들어왔으면 버린다
+        if same:
+            cb[c.name] = fam
+        config.save_settings(self.settings)
+
     def gem_plan(self, c, act: str):
-        if c is None or c.name in PLACEHOLDERS:
+        if c is None or c.name in PLACEHOLDERS[1:]:  # 새 캐릭터는 이름을 알기 전에도 메뉴에서 고른 빌드로
             return None
         fam = self.build_family(c)
         files = families(self.build_files).get(fam) if fam else None

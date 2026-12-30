@@ -255,7 +255,7 @@ class Tracker:
         elif isinstance(ev, SceneName):
             self._on_scene(ev)
         elif isinstance(ev, LevelUp):
-            if not self._foreign_levelup(ev) and (c := self._identify(ev.name, ev.ts)):
+            if not self._foreign_levelup(ev) and (c := self._identify(ev.name, ev.ts, ev.level)):
                 c.cls, c.level = ev.cls, ev.level
         elif isinstance(ev, Death):
             if c := self._identify(ev.name, ev.ts):
@@ -574,16 +574,21 @@ class Tracker:
         return None
 
     # ------------------------------------------------------- 캐릭터 식별
-    def _identify(self, name: str, ts: str) -> Optional[Character]:
+    def _identify(self, name: str, ts: str, level: int = 0) -> Optional[Character]:
         """이름이 찍힌 이벤트. 세션의 캐릭터를 확정하거나, 다른 사람(파티원)이면 무시."""
         if self.confirmed:
             return self.chars[self.current] if name == self.current else None
         if self.manual_lock and self.current and name != self.current:
             return None
         c = self.chars.get(name)
-        if c is not None and self.new_char_session:
+        # 튜토리얼 줄이 없어도(게임 설정에서 끔) 강둑에서 시작했고 레벨이 옛 기록 이하면 새로 만든 것 — 레벨은 줄지 않는다
+        remade = (0 < level <= c.level and self.provisional is not None and self.provisional.name == NEW_CHAR) if c else False
+        if c is not None and (self.new_char_session or remade):
             # 삭제한 캐릭터와 같은 이름으로 새로 만든 경우: 옛 기록은 PB용으로 이름을 바꿔 보관
-            archived = f"{name} (이전 {c.last_seen[:10]})"
+            archived = base = f"{name} (이전 {c.last_seen[:10]})"
+            n = 2
+            while archived in self.chars:  # 하루에 두 번 다시 만들어도 앞의 기록을 덮어쓰지 않는다
+                archived, n = f"{base} {n}", n + 1
             c.name = archived
             self.chars[archived] = c
             c = None

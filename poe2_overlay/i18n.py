@@ -125,9 +125,12 @@ EN: dict[str, str] = {
     "건너뛰기": "Skip",
     "⚔ 아이템 비교": "⚔ Item compare",
     "💎 젬": "💎 Gems",
+    "게임에서 고른 빌드는 2레벨이 된 뒤 캐릭터 선택 화면에 다녀오면 나옵니다.":
+        "The build you chose in the game shows up once you reach level 2 and go back to character select.",
+    "지금 보려면 우클릭 → 빌드 (젬 안내) 에서 고르세요": "To see it now, pick one in Right-click → Build (gem guide)",
     "이 캐릭터에 빌드가 지정되지 않았습니다": "No build is set for this character",
-    "우클릭 → 빌드 (젬 안내) 에서 고르거나, 게임 빌드 플래너에 연결":
-        "Right-click → Build (gem guide), or link one in the in-game Build Planner",
+    "우클릭 → 빌드 (젬 안내) 에서 고르세요. 게임에서 골랐다면 캐릭터 선택 화면에 다녀오면 나옵니다":
+        "Pick one in Right-click → Build (gem guide). If you chose one in the game, it shows up after you go back to character select",
     "{name} 정규식": "{name} regex",
     "{key} 복사": "{key} to copy",
     "PoE2 실행 대기 중": "Waiting for PoE2",

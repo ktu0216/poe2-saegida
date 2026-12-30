@@ -115,6 +115,44 @@ def test_new_character_even_if_old_one_stuck_on_riverbank():
     assert t.chars["old"].league == ""
 
 
+def test_remade_character_with_same_name_without_tutorial_line():
+    """튜토리얼을 끄면 새 캐릭터 줄이 없다: 강둑에서 시작 + 옛 기록 이하 레벨이면 새로 만든 것 (2026-12-31 tu_hcw_i)."""
+    t = Tracker(GUIDE)
+    for i in range(3):
+        t.feed(LoginConnect("2026/12/31", "1"))
+        t.feed(area("G1_1", pid="1"))
+        t.set_mode("하드코어" if i else "소프트코어")
+        t.feed(LevelUp("2026/12/31", "1", "bob", "워리어", 2))
+        assert t.chars["bob"].cursor == 0 and t.chars["bob"].mode == ("하드코어" if i else "소프트코어")
+        t.feed(area("G1_town", pid="1"))
+        t.feed(area("G1_2", pid="1"))
+        t.feed(LevelUp("2026/12/31", "1", "bob", "워리어", 3))
+    assert sorted(t.chars) == ["bob", "bob (이전 t)", "bob (이전 t) 2"]
+    # 살아 있는 캐릭터가 강둑으로 다시 들어온 것: 레벨이 오르면 그대로 이어 간다
+    t.feed(LoginConnect("t", "1"))
+    t.feed(area("G1_1", pid="1"))
+    t.feed(LevelUp("t", "1", "bob", "워리어", 4))
+    assert len(t.chars) == 3 and t.chars["bob"].cursor == 2
+
+
+def test_build_picked_before_name_is_known(monkeypatch):
+    from types import SimpleNamespace
+    from poe2_overlay import app, config
+    cls = next(v for v in vars(app).values() if isinstance(v, type) and hasattr(v, "_carry_new_build"))
+    monkeypatch.setattr(config, "save_settings", lambda s: None)
+    t = Tracker(GUIDE)
+    a = SimpleNamespace(settings={"char_builds": {NEW_CHAR: "키타바"}}, _new_char=None)
+    t.feed(area("G1_1", pid="1"))
+    cls._carry_new_build(a, t.snapshot().character)
+    assert a.settings["char_builds"] == {NEW_CHAR: "키타바"}
+    t.feed(LevelUp("t", "1", "bob", "워리어", 2))
+    cls._carry_new_build(a, t.snapshot().character)
+    assert a.settings["char_builds"] == {"bob": "키타바"}
+    a.settings["char_builds"][NEW_CHAR] = "다른 빌드"  # 새 캐릭터를 두고 다른 캐릭터로 들어감
+    cls._carry_new_build(a, t.chars["bob"])
+    assert a.settings["char_builds"] == {"bob": "키타바"}
+
+
 def test_tutorial_line_confirms_new_character_and_archives_reused_name():
     from poe2_overlay.logparse import NewCharacter
     t = Tracker(GUIDE)
