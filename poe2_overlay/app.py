@@ -1511,7 +1511,8 @@ class Controller:
                 # 확인하려고 다시 복사한 것일 수 있다: 바로 옮기지 않고 한 번 더 할 때만 (2026-12-20)
                 self._show_item(t("📌 {how}{slot} 에 이미 등록됨 · {title}", how=how, slot=name(cur), title=title)
                                 + '<br><span style="color:#9a9284">'
-                                + t("양손 무기를 한 손에 하나씩 들었다면 한 번 더 두 번 복사 → 다른 손으로") + '</span>', "#9a9284")
+                                + t("양손 무기를 한 손에 하나씩 들었다면 한 번 더 두 번 복사 → 다른 손으로")
+                                + ("<br>" + t("다른 세트라면 🛡 장비 점검에서 옮기기") if n != c.gear_set else "") + '</span>', "#9a9284")
                 return
             if item.hand == "two" and cur == MAIN:
                 keys = [MAIN, OFF]  # 양손 무기를 다시 등록 = 두 손에 하나씩 (거인의 피 등) → 보조 손으로 옮긴다

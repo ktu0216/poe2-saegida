@@ -89,6 +89,18 @@ def test_same_class_replaces_in_its_set():
     assert k.hands() == {MAIN: "공포 장검", MAIN + "@2": "새 검", OFF + "@2": "극락 낫검"}
 
 
+def test_empty_first_set_is_filled_before_same_class_elsewhere():
+    """1세트 곤봉 → 양손 철퇴가 2세트로 → 곤봉을 해제한 뒤에도 양손 철퇴가 계속 2세트로만 갔다 (2027-01-01)."""
+    maul = item("양손 철퇴", "벌채목")
+    k = Ctl({MAIN + "@2": maul})
+    assert "2세트 주 손" in (msg := k.copy(maul, 2)) and "장비 점검에서 옮기기" in msg  # 같은 아이템은 옮기는 방법을 알린다
+    k.copy(maul.replace("벌채목", "대형 망치"), 2)
+    assert k.hands() == {MAIN: "대형 망치", MAIN + "@2": "벌채목"}
+    k = Ctl({MAIN + "@2": TUSK})
+    k.copy(TOWER, 2)  # 방패는 짝이 되는 한 손 무기 옆으로
+    assert k.hands() == {MAIN + "@2": "초록엄니", OFF + "@2": "멸망문"}
+
+
 def test_single_copy_never_saves_hands():
     """멸망문 사례: 사냥터에서 구경만 한 방패가 장착으로 저장되면 안 된다. 방어구는 예전처럼 저장."""
     k = Ctl({MAIN: GREAT})

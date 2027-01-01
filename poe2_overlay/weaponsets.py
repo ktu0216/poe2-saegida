@@ -69,7 +69,9 @@ def _order(active: int, count: int) -> list[int]:
 def pick_set(item: Item, gear: dict[str, str], active: int, count: int) -> int:
     """새로 등록할 세트: 사용자가 고른 빈 세트 → 같은 종류가 있는 세트 → 짝이 비어 있는 세트 → 빈 세트 → 지금 세트(바꿔 끼움)."""
     sets = {n: _hands(gear, n) for n in _order(active, count)}
-    if active != 1 and sets[active] == (None, None):
+    # 1세트도 비었으면 먼저: 2세트에 같은 종류가 있다고 계속 2세트로만 갔다 (2027-01-01).
+    # 방패·화살통은 고르지 않아도 1세트인 상태라면 짝이 되는 무기가 있는 세트를 먼저 찾는다
+    if sets[active] == (None, None) and (active != 1 or item.hand != "off"):
         return active
     for n, pair in sets.items():
         if any(it is not None and it.item_class == item.item_class for it in pair):

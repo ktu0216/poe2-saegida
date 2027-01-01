@@ -303,10 +303,10 @@ def test_maxroll_leveling_guide_stages():
         prof(67, [("Boss", "Sunder"), ("Clear", "ShieldCharge")], [("End", [1])])]}
     items = read_maxroll({"name": "X", "class": "Warrior3", "data": data}, "", {str(i): f"n{i}" for i in range(1, 6)}).items
     assert [(i.variant, i.data["skills"][0]["id"].split("SkillGem")[1]) for i in items] == [
-        ("Lv 1-13", "MaceStrike"), ("Lv 14-15", "PerfectStrike"), ("Lv 16-21", "Boneshatter"), ("Lv 22-66", "ShieldWall"),
+        ("Lv 1-13", "MaceStrike"), ("Lv 14-21", "Boneshatter"), ("Lv 22-66", "ShieldWall"),  # 액트 1 의 14+ 는 액트 2 와 겹침
         ("Lv 67+", "ShieldCharge")]  # 레벨이 아닌 단계 이름은 제작자가 골라 둔 것 하나
-    assert items[2].data["passives"] == [{"id": "n1"}, {"id": "n2"}]
-    assert items[3].data["passives"] == [{"id": "n1"}, {"id": "n4"}, {"id": "n5", "weapon_set": 2}]
+    assert items[1].data["passives"] == [{"id": "n1"}, {"id": "n2"}]
+    assert items[2].data["passives"] == [{"id": "n1"}, {"id": "n4"}, {"id": "n5", "weapon_set": 2}]
 
 
 def test_passive_id_table_shipped():

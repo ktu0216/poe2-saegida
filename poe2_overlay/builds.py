@@ -801,13 +801,15 @@ def _level_marks(variants: list[dict]) -> list[int]:
 def _maxroll_stages(p: dict) -> list[tuple[int, dict]]:
     """프로필 하나 → [(시작 레벨, 그 레벨의 젬·트리·장비를 고른 프로필)].
     프로필 레벨은 minLevel 이 있으면 그것 (레벨링 공략은 level 이 모두 100). 젬 단계가 레벨로 나뉘어 있으면
-    ('Level 1-13', 'Level 14+') 단계마다 한 구간, 아니면 제작자가 골라 둔 단계 하나."""
+    ('Level 1-13', 'Level 14+') 단계마다 한 구간 (첫 단계는 프로필 시작 레벨부터), 아니면 제작자가 골라 둔 단계 하나."""
     skills = p.get("skills") or {}
     steps = skills.get("steps") or []
     if not steps:
         return []
     marks = _level_marks(steps) if len(steps) > 1 else []
     base = _min_level(p)
+    if marks and base is not None and base < marks[0]:
+        marks[0] = base  # 프로필은 14부터인데 첫 단계 이름은 'Level 16-21': 14부터 이 프로필의 트리를 쓴다
     picks = list(zip(marks, range(len(steps)))) or [
         (base if base is not None else int(p.get("level") or 0), min(int(skills.get("step") or 0), len(steps) - 1))]
     out = []
