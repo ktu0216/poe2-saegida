@@ -85,6 +85,12 @@ _RANGE = re.compile(r"(\d+(?:\.\d+)?)\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)
 _TAG = re.compile(r"\s*\((implicit|rune|enchant|desecrated|fractured|crafted)\)$")
 _FIXED = re.compile(r"\s*—\s*(변경이 불가능한 값|Unscalable Value)$")
 _LOCAL = re.compile(r"\s*\((특정|Local)\)$")
+# 고정 옵션 머리말 (카카오·1.0 문구는 줄 끝에 (implicit) 이 없고 이 줄만 있다)
+_IMPLICIT_HEAD = re.compile(r"^\{\s*(고정 속성 부여|Implicit Modifier)")
+# 같은 문구에 id 가 둘인 옵션은 count 묶음이 되는데, 거래소는 묶음이 둘 이상이면 "쿼리가 너무 복잡합니다" 로 거절한다.
+# 매물이 없는 쪽 id 는 처음부터 뺀다 (2027-01-02 확인: 정신력 둘째 id 는 전체 0건, 치명타 확률 둘째 id 는 목걸이 0건)
+_DEAD_IDS = {"stat_2704225257"}
+_DEAD_ON_ACCESSORY = {"stat_2375316951"}
 _REQ_LEVEL = re.compile(r"(?:레벨|Level)[: ]+(\d+)")
 _PROP = re.compile(r"^([^:]+):\s*\+?(\d+(?:\.\d+)?)")  # "레벨: 20", "품질: +20%", "경로석 등급: 15"
 _ARMOUR_LOCAL = ("방어도", "회피", "에너지 보호막", "막기", "Armour", "Evasion", "Energy Shield", "Block")
@@ -520,20 +526,26 @@ _WEAPON_DPS = re.compile(r"피해 #~# 추가|Adds # to # .*Damage|공격 속도|
 
 def _add_mod_filters(q: Query, lines: list[str], data: TradeData, item: Item, kind: str, profile: str,
                      auto: bool) -> None:
+    implicit = False  # "{ 고정 속성 부여 }" 아래 줄
+    dead = _DEAD_IDS | (_DEAD_ON_ACCESSORY if q.category.startswith("accessory") else set())
     for ln in lines:
         if not ln or ln.startswith(("{", "--------")):
+            implicit = bool(_IMPLICIT_HEAD.match(ln))
             continue
         tag = _TAG.search(ln)
-        group = TAGS[tag[1]] if tag else "explicit"
+        group = TAGS[tag[1]] if tag else ("implicit" if implicit else "explicit")
         body = _FIXED.sub("", _TAG.sub("", ln))
         hit = data.match(body, group, kind)
         if not hit:  # 머리말·속성 줄·설명 문구 등
             continue
         stats, vals, tier = hit
+        stats = [s for s in stats if s.id.split(".", 1)[-1] not in dead] or stats
         sk = _skeleton(body)
         if q.rarity != "unique" and _SAME_AS_PSEUDO.match(sk) and item.move_speed:
             continue
         on = auto and bool(_AUTO_ON.search(body)) and not _PSEUDO_COVERED.match(sk)
+        if implicit:  # 베이스에 원래 붙은 옵션: 켜면 같은 베이스만 남아 매물이 크게 준다 (필요하면 카드에서 켠다)
+            on = False
         if item.is_weapon and _WEAPON_DPS.search(sk):
             on = False  # 무기 자체의 피해·속도·치명은 DPS 필터에 이미 들어 있다
         if profile == "attack" and re.search(r"시전 속도|Cast Speed|주문|Spell", body):
@@ -607,6 +619,10 @@ class RateLimiter:
                 pass
 
 
+class TooComplex(RuntimeError):
+    """거래소가 조건이 많다고 거절 (로그인하지 않으면 한도가 낮다) — 카드에서 조건을 몇 개 끄면 된다."""
+
+
 class RateLimited(Exception):
     def __init__(self, wait: float):
         super().__init__(f"{wait:.0f}s")
@@ -628,6 +644,7 @@ class Result:
     listings: list[Listing]
     url: str  # 브라우저로 같은 검색 열기
     unit_ex: Optional[float] = None  # 교환소: 1개 = 엑잘
+    error: str = ""  # 검색 실패 이유 (화면 문구) — 카드는 조건을 고칠 수 있게 그대로 띄운다
 
 
 def _http_get(url: str, data: Optional[bytes] = None, timeout: float = 8.0):
@@ -667,7 +684,8 @@ class TradeClient:
             raise RateLimited(max(1.0, self.limiter.blocked_until - time.monotonic()))
         d = json.loads(body or b"{}")
         if status >= 400 or "error" in d:
-            raise RuntimeError((d.get("error") or {}).get("message") or f"HTTP {status}")
+            msg = (d.get("error") or {}).get("message") or f"HTTP {status}"
+            raise (TooComplex if "복잡" in msg or "too complex" in msg.lower() else RuntimeError)(msg)
         return d
 
     def search(self, league: str, query: Query) -> Result:

@@ -38,7 +38,7 @@ from .ui import Overlay, PadMenu, make_icon
 from .timing import ENDGAME, personal_bests, timer_view
 
 RESTARTED = "--restarted"  # 오버레이가 스스로 다시 켠 경우 (언어 변경 등)
-from .trade import RateLimited, TradeClient, TradeData, build_query, current_league, search_url, trade_league
+from .trade import RateLimited, Result, TooComplex, TradeClient, TradeData, build_query, current_league, search_url, trade_league
 from .watchdog import timed
 from .winutil import HotkeyManager, foreground_pid, game_pids, game_window_rect, set_click_through
 
@@ -1060,6 +1060,7 @@ class Controller:
             self._show_price(t("💰 시세 찾는 중…"), "#9a9284")
 
         def work():
+            q = data = None
             try:
                 key = (realm, text_lang)
                 data = self.trade_data.get(key) or TradeData.load(config.APP_DIR / "trade", realm, text_lang,
@@ -1083,9 +1084,11 @@ class Controller:
                     client.add_rates(league, res)  # 엑잘 환산 (화폐 종류당 교환소 1번, 30분 캐시)
                 self._price_result = ("ok", (q, data), res)
             except RateLimited as e:
-                self._price_result = ("limited", None, e.wait)
+                self._price_result = ("limited", (q, data), e.wait)
+            except TooComplex:
+                self._price_result = ("complex", (q, data), None)
             except Exception as e:  # 네트워크·거래소 오류: 화면에 짧게
-                self._price_result = ("error", None, str(e))
+                self._price_result = ("error", (q, data), str(e))
         threading.Thread(target=work, daemon=True).start()
 
     def _handle_price_result(self) -> None:
@@ -1095,14 +1098,17 @@ class Controller:
         self._price_result = None
         self._price_busy = False
         esc = html.escape
-        if kind == "limited":
-            self._show_price(t("거래소 요청 제한 — {sec}초 뒤 다시", sec=int(value) + 1), "#ff8a65", 10)
-            return
+        failed = {"limited": lambda: t("거래소 요청 제한 — {sec}초 뒤 다시", sec=int(value) + 1),
+                  "complex": lambda: t("⚠ 조건이 많아 거래소가 거절했습니다 — 몇 개를 끄고 다시 검색하세요"),
+                  "error": lambda: t("거래소 연결 실패: {err}", err=str(value)[:80])}.get(kind)
+        if failed:
+            q, data = qd
+            if q is None or q.exchange:  # 고칠 조건이 없다 (데이터 받기 실패·화폐)
+                self._show_price(esc(failed()), "#ff8a65", 10)
+                return
+            value = Result(0, [], "", error=failed())  # 조건 목록은 그대로 띄워 몇 개를 끄고 다시 찾게
         if kind == "noleague":
             self._show_price(t("리그를 알 수 없습니다 — 캐릭터 선택 화면에서 리그를 고른 뒤 다시"), "#ff8a65", 10)
-            return
-        if kind == "error":
-            self._show_price(t("거래소 연결 실패: {err}", err=esc(value)[:80]), "#ff8a65", 10)
             return
         if kind == "unsupported":
             self._show_price(t(qd.unsupported), "#9a9284", 6)
@@ -1118,7 +1124,7 @@ class Controller:
         head, body, color, tools = pricecard.card(
             self._price_query, self._price_res, self._price_data, self._price_league, self._price_ssf,
             "ko" if self.lang == "ko" else "en", busy=self._price_busy, dirty=self._price_dirty,
-            url=search_url(self.realm, self._price_league, self._price_query) if self._price_dirty else "")
+            url=search_url(self.realm, self._price_league, self._price_query) if self._price_dirty or self._price_res.error else "")
         self.price_head = head
         self._show_price(body, color, tools=tools)
 

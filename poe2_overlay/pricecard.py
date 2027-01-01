@@ -89,10 +89,14 @@ def card(q: Query, res: Result, data: Optional[TradeData], league: str, ssf: boo
     bottom = " &nbsp; ".join(opts)
     if busy:
         bottom += "<br>" + dim(t("다시 찾는 중…"))
+    elif res.error:
+        bottom += f'<br><a href="s:go" style="color:{ACCENT}">{t("🔍 이 조건으로 다시 검색")}</a>'
     elif dirty:  # 여러 개를 고른 뒤 한 번에 찾기 (위 가격은 바꾸기 전 조건)
         bottom += (f'<br><a href="s:go" style="color:{ACCENT}">{t("🔍 이 조건으로 다시 검색")}</a>'
                    + " " + dim(t("(위 가격은 바꾸기 전 조건)")))
     rows = tuple(chips)
+    if res.error:  # 거절·실패: 조건을 끄고 다시 찾을 수 있게 조건 줄은 그대로
+        return head, (f'{title}<br><span style="color:#ff8a65">{esc(res.error)}</span>{rule}', rows, bottom), "#ff8a65", tools
     if not res.listings:
         return head, (f"{title}<br>{t('비슷한 매물이 없습니다')}{rule}", rows, bottom), DIM, tools
     low, mid, _groups = summary(res)

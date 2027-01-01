@@ -370,3 +370,21 @@ def test_asc_card_only_claims_next_when_ordered():
     assert "▶" in "".join(_asc_html(asc, {}, True))
     plain = "".join(_asc_html(asc, {}, False))
     assert "▶" not in plain and "B · C" in plain
+
+
+def test_unique_item_gem_registered_as_craftable_gem(tmp_path):
+    """고유 아이템용 전령은 미가공 젬 추천에 안 뜬다 → 등록할 때 일반 젬으로 (보조 젬은 그대로)."""
+    import json as _json
+    from poe2_overlay.builds import ImportItem, ImportPlan, apply_import, craftable_skills
+    g = "Metadata/Items/Gems/"
+    sup = [{"id": g + "SupportGemHerbalism"}]
+    src = {"name": "x", "skills": [{"id": g + "UniqueSkillGemHeraldOfAsh", "support_skills": sup}, {"id": g + "SkillGemBoneshatter"}]}
+    plan = ImportPlan("t", "", [ImportItem(src, "Lv 1+", "Lv 1+", (0, 0))])
+    plan.family, plan.items[0].name = "t", "t 01. Lv 1+"
+    written, _ = apply_import(plan, tmp_path, "now")
+    assert _json.loads(written[0].read_text(encoding="utf-8"))["skills"] == [
+        {"id": g + "SkillGemHeraldOfAsh", "support_skills": sup}, {"id": g + "SkillGemBoneshatter"}]
+    both = [{"id": g + "UniqueSkillGemHeraldOfAsh"}, {"id": g + "SkillGemHeraldOfAsh"}]
+    assert craftable_skills(both) == both  # 둘 다 있으면 그대로
+    only = [{"id": g + "UniqueSkillGemWitheringPresence2"}]
+    assert craftable_skills(only) == only  # 일반 판이 없는 젬

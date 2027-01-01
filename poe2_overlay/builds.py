@@ -448,6 +448,22 @@ def next_number(folder: Path, family: str) -> int:
     return max(nums) + 1 if nums else 1
 
 
+_UNIQUE_GEM = re.compile(r"/Unique(SkillGem[A-Za-z]+)$")
+
+
+def craftable_skills(skills: list) -> list:
+    """고유 아이템이 주는 판(UniqueSkillGemHeraldOfAsh) → 미가공 젬으로 만드는 일반 젬(SkillGemHeraldOfAsh).
+    고유 판이면 게임이 미가공 젬 추천에 띄우지 않는다 (2027-01-01 키타바 방패벽 HC 01).
+    일반 젬이 같은 구간에 따로 있으면 일부러 둘 다 쓰는 것이라 그대로 둔다."""
+    have = {s.get("id") for s in skills if isinstance(s, dict)}
+    out = []
+    for s in skills:
+        if isinstance(s, dict) and (new := _UNIQUE_GEM.sub(r"/\1", str(s.get("id", "")))) not in have:
+            s = {**s, "id": new}
+        out.append(s)
+    return out
+
+
 def apply_import(plan: ImportPlan, folder: Path, now: str, append: bool = False) -> tuple[list[Path], list[Path]]:
     """빌드 플래너 폴더에 쓴다. append 가 아니면 같은 묶음의 옛 파일은 옆 폴더 BuildPlanner 새기다 백업/<now>/ 로
     옮긴다 (지우지 않음). 반환: (새 파일, 옮긴 옛 파일)."""
@@ -464,6 +480,8 @@ def apply_import(plan: ImportPlan, folder: Path, now: str, append: bool = False)
     for it in plan.items:
         d = dict(it.data)
         d["name"] = it.name
+        if isinstance(d.get("skills"), list):
+            d["skills"] = craftable_skills(d["skills"])
         out = folder / f"{_safe(it.name)}.build"
         out.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         written.append(out)

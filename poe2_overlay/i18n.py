@@ -191,6 +191,7 @@ EN: dict[str, str] = {
     "💰 시세 찾는 중…": "💰 Searching the trade site…",
     "리그를 알 수 없습니다 — 캐릭터 선택 화면에서 리그를 고른 뒤 다시": "Unknown league — pick a league on the character screen and try again",
     "거래소 요청 제한 — {sec}초 뒤 다시": "Trade rate limit — try again in {sec}s",
+    "⚠ 조건이 많아 거래소가 거절했습니다 — 몇 개를 끄고 다시 검색하세요": "⚠ Too many filters for the trade site — turn some off and search again",
     "거래소 연결 실패: {err}": "Trade site error: {err}",
     "아직 장비만 시세를 찾습니다": "Only gear can be price-checked for now",
     "{label} {n} 이상": "{label} {n}+",

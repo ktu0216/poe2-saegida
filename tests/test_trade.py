@@ -442,3 +442,64 @@ def test_defences_compare_at_20_quality_like_the_trade_site():
     en = "Item Class: Gloves\nRarity: Rare\nX\nY\n--------\nQuality: +10% (augmented)\nEnergy Shield: 130 (augmented)\n" \
          "--------\nItem Level: 70\n--------\n30% increased Energy Shield\n+20 to maximum Energy Shield\n"
     assert next(f for f in build_query(en, DATA).filters if f.key == "es").min == 139.0  # 130 × 150/140
+
+
+AMULET = """아이템 종류: 목걸이
+아이템 희귀도: 희귀
+시험용 펜던트
+태양의 목걸이
+--------
+요구 사항: 레벨 30
+--------
+아이템 레벨: 48
+--------
+{ 고정 속성 부여 }
+정신력 +11(10-15)
+--------
+{ 접두어 속성 부여 "여자작의" (등급: 3) }
+정신력 +38(38-42)
+{ 접미어 속성 부여 "- 위험" (등급: 6) — 치명타 }
+치명타 확률 11(10-14)% 증가
+"""
+AMULET_DATA = TradeData.from_json({"stats": {"result": [
+    {"id": "explicit", "entries": [
+        {"id": "explicit.stat_3981240776", "text": "정신력 #"}, {"id": "explicit.stat_2704225257", "text": "정신력 #"},
+        {"id": "explicit.stat_587431675", "text": "치명타 확률 #% 증가"},
+        {"id": "explicit.stat_2375316951", "text": "치명타 확률 #% 증가"}]},
+    {"id": "implicit", "entries": [{"id": "implicit.stat_3981240776", "text": "정신력 #"}]}]}})
+COMPLEX = "쿼리가 너무 복잡합니다. 사용하는 필터 개수를 줄이십시오.\n로그인 시, 이 제한 수치가 증가합니다."
+
+
+def test_amulet_duplicate_stat_ids_do_not_make_count_groups():
+    q = build_query(AMULET, AMULET_DATA, char_level=44)
+    mods = [(f.ids, f.value, f.enabled) for f in q.filters if f.kind == "stat"]
+    assert mods == [(("implicit.stat_3981240776",), 11.0, False),  # 베이스에 원래 붙은 것은 꺼 둔다
+                    (("explicit.stat_3981240776",), 38.0, True), (("explicit.stat_587431675",), 11.0, True)]
+    assert [s["type"] for s in q.body()["query"]["stats"]] == ["and"]
+
+
+def test_too_complex_search_keeps_the_filters_on_the_card():
+    from types import SimpleNamespace
+    from poe2_overlay import app as A
+    from poe2_overlay.trade import TooComplex
+    client = TradeClient("kakao", opener=lambda u, d: (400, {}, json.dumps({"error": {"code": 2, "message": COMPLEX}}).encode()))
+    q = build_query(AMULET, AMULET_DATA, char_level=44)
+    with pytest.raises(TooComplex):
+        client.search("L", q)
+    shown, redo = [], []
+    s = SimpleNamespace(_price_result=("complex", (q, AMULET_DATA), None), _price_busy=True, _price_league="L", _price_ssf=False,
+                        _price_dirty=True, lang="ko", realm="kakao", price_head="",
+                        _show_price=lambda body, color, *a, **k: shown.append((body, k.get("tools"))), _redo_price=lambda: redo.append(1))
+    s._render_price = lambda: A.Controller._render_price(s)
+    A.Controller._handle_price_result(s)
+    (top, rows, bottom), tools = shown[-1]
+    assert "거래소가 거절" in top and len(rows) == 5 and "s:go" in bottom and not s._price_busy
+    assert any(link.startswith("http") for _, link, _ in tools)  # ↗ 거래소에서 직접 보기
+    i = next(i for i, f in enumerate(q.filters) if f.ids == ("explicit.stat_587431675",))
+    A.Controller.on_price_link(s, f"f:{i}")  # 치명타를 끄고
+    assert not q.filters[i].enabled and "s:go" in shown[-1][0][2]
+    A.Controller.on_price_link(s, "s:go")  # 다시 검색
+    assert redo == [1]
+    s._price_result = ("error", (None, None), "no network")  # 데이터도 못 받았으면 고칠 조건이 없다: 문구만
+    A.Controller._handle_price_result(s)
+    assert "no network" in shown[-1][0]
